@@ -1,0 +1,69 @@
+import { S, ctx, savePunch, closingCountdown } from '../store.js';
+import { esc, money, toast, on, cls, barHtml } from '../ui.js';
+import { todayStr, nowHHMM, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
+import { weekReport, monthReport } from '../core/period.js';
+import { allEvents, alertsFor, nextOfKind } from '../core/academic.js';
+import { dayResult, nextField, dayCardHtml } from './ponto.js';
+import { nextClasses, alertHtml } from './faculdade.js';
+import { transitionAlert, availabilitySummary } from './integracao.js';
+
+export async function render(page, { rerender }) {
+  const today = todayStr();
+  const c = ctx();
+  const day = dayResult(today);
+  const week = weekReport(today, c);
+  const month = monthReport(monthOf(today), c, S.adjustments, S.payments);
+  const punch = S.punches.get(today);
+  const nxt = nextField(punch);
+  const evs = allEvents(S.calendars);
+  const alerts = alertsFor(evs, today, 120);
+  const classes = nextClasses(3);
+  const provas = S.assessments.filter((a) => !a.done && a.date >= today && daysBetween(today, a.date) <= 21).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  const cd = closingCountdown(today);
+  const tr = transitionAlert(today);
+  const avail = availabilitySummary();
+  const evOne = (kind) => nextOfKind(evs, kind, today);
+  const mat = evOne('matricula'), ini = evOne('inicio_aulas'), can = evOne('cancelamento'), aj = evOne('ajuste');
+  const when = (e) => (e ? `${fmtBR(e.start)}${e.end !== e.start ? ` a ${fmtBR(e.end)}` : ''}${e.start > today ? ` (em ${daysBetween(today, e.start)} dias)` : ' (em andamento)'}` : 'não cadastrado');
+
+  page.innerHTML = `
+    <h1>${WEEKDAYS[new Date().getDay()]}, ${fmtBR(today)}</h1>
+    ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
+    ${nxt ? `<button class="primary big" data-act="quick">Registrar agora — ${esc(nxt[1])} (${nowHHMM()})</button>` : '<div class="note">Os 4 registros de hoje estão feitos.</div>'}
+
+    <div class="grid two" style="margin-top:14px">
+      <section class="card"><h2>⏱ Meu ponto</h2>${dayCardHtml(day)}
+        <p class="small muted">Hoje: ${[punch?.in, punch?.lunchOut, punch?.lunchIn, punch?.out].map((x) => x || '--:--').join(' · ')}</p>
+        <p><b>No mês:</b> ${fmtDur(month.worked)} em ${month.daysWorked} dia(s) · previstas até hoje ${fmtDur(month.expectedToDate)} <span class="${cls(month.diff)}">(${fmtDur(month.diff, true)})</span></p></section>
+
+      <section class="card"><h2>💰 Meu dinheiro</h2>
+        <table><tr><td>Produzi hoje</td><td class="r"><b>${money(day.produced)}</b></td></tr><tr><td>Produzi na semana</td><td class="r"><b>${money(week.produced)}</b></td></tr><tr><td>Acumulado em ${esc(fmtMonthBR(monthOf(today)))}</td><td class="r"><b>${money(month.produced)}</b></td></tr>
+        <tr><td>Devo receber (${month.net == null ? 'bruto' : 'líquido'} estimado)</td><td class="r">${money(month.expectedPay)}</td></tr><tr><td>Efetivamente recebido</td><td class="r">${month.hasPayment ? money(month.received) : '<span class="muted">nenhum pagamento</span>'}</td></tr></table>
+        <p class="small muted">“Produzi” é o valor das horas registradas, não pagamento confirmado.</p></section>
+
+      <section class="card"><h2>🎓 Minha faculdade</h2>
+        <h3>Próximas aulas</h3>${classes.length ? classes.map((m) => `<div class="log"><b>${WEEKDAYS_SHORT[m.weekday]} ${fmtBRshort(m.date)} · ${esc(m.start)}–${esc(m.end)}</b> ${esc(m.courseName)}${m.room ? ` · sala ${esc(m.room)}` : ''}</div>`).join('') : '<p class="muted small">Nenhuma aula cadastrada para os próximos dias.</p>'}
+        <h3>Provas e trabalhos</h3>${provas.length ? provas.map((a) => `<div class="log"><b>${a.type === 'prova' ? 'Prova' : 'Entrega'}:</b> ${esc(a.title)} · ${fmtBR(a.date)} <span class="pill ${daysBetween(today, a.date) <= 7 ? 'warn' : 'info'}">${daysBetween(today, a.date) === 0 ? 'hoje' : `${daysBetween(today, a.date)} dia(s)`}</span></div>`).join('') : '<p class="muted small">Nada nos próximos 21 dias.</p>'}</section>
+
+      <section class="card"><h2>📅 Próximos eventos</h2>${alerts.length ? alerts.slice(0, 6).map(alertHtml).join('') : '<p class="muted">Sem eventos acadêmicos próximos.</p>'}</section>
+    </div>
+
+    <section class="card" style="margin-top:12px"><h2>Fechamentos</h2>
+      <div class="cmp" style="grid-template-columns:90px 1fr 120px"><span>Semanal</span>${barHtml(7 - cd.weekDays, 7)}<span class="r">${cd.weekDays === 0 ? 'fecha hoje' : `em ${cd.weekDays} dia(s)`} · dom ${fmtBRshort(cd.weekEnd)}</span></div>
+      <div class="cmp" style="grid-template-columns:90px 1fr 120px"><span>Mensal</span>${barHtml(Number(today.slice(8)), Number(cd.monthEnd.slice(8)))}<span class="r">${cd.monthDays === 0 ? 'fecha hoje' : `em ${cd.monthDays} dia(s)`} · ${fmtBRshort(cd.monthEnd)}</span></div></section>
+
+    <section class="card" style="margin-top:12px"><h2>Respostas rápidas</h2><table>
+      <tr><td>Quando começam as aulas?</td><td>${esc(when(ini))}</td></tr>
+      <tr><td>Quando é a matrícula?</td><td>${esc(when(mat))}</td></tr>
+      <tr><td>Até quando posso cancelar disciplina?</td><td>${can ? `até ${fmtBR(can.end)}${can.end >= today ? ` (em ${daysBetween(today, can.end)} dias)` : ' — prazo encerrado'}` : 'não cadastrado'}</td></tr>
+      <tr><td>Ajuste de matrícula</td><td>${esc(when(aj))}</td></tr>
+      <tr><td>Disponibilidade de trabalho quando as aulas voltarem</td><td>${avail && avail.hasClasses ? `${fmtDur(avail.avail.possible)} de ${fmtDur(avail.avail.planned)} por semana (${avail.conflicts.length} conflito(s)) · <a href="#/integracao">detalhes</a>` : 'cadastre disciplinas e horários para calcular · <a href="#/faculdade/disciplinas">cadastrar</a>'}</td></tr></table></section>`;
+
+  on(page, 'click', '[data-act=quick]', async () => {
+    const n = nextField(S.punches.get(today));
+    if (!n) return;
+    await savePunch(today, { ...(S.punches.get(today) || {}), [n[0]]: nowHHMM() }, { source: 'botão' });
+    toast(`${n[1]} registrada às ${nowHHMM()}`);
+    rerender();
+  });
+}

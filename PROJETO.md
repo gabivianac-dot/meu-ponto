@@ -1,0 +1,122 @@
+# Meu Ponto | Minha Jornada
+
+PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registrar o ponto, acompanhar quanto o trabalho produz por dia/semana/mês e organizar trabalho × faculdade (UFES, Ciências Contábeis). Pensado para uso principal no **iPhone**; funciona também no computador.
+
+## Como usar
+
+| Objetivo | Comando |
+|---|---|
+| Abrir no PC | `iniciar.bat` (ou `node serve.js 8080`) → http://localhost:8080 |
+| Testes dos cálculos | `npm test` (26 testes, Node ≥ 20) |
+| Teste ponta a ponta no Chrome | `node serve.js 8765` e, em outro terminal, `node tools/e2e.mjs` |
+| Regerar ícones | `node tools/make-icons.mjs` |
+
+**No iPhone:** o app precisa ser servido por **HTTPS** para instalar na tela de início e funcionar offline (Service Worker exige HTTPS). Abrir por `http://IP-do-PC:8080` (`node serve.js --lan`) funciona só para testar, sem offline. Hospedagem estática gratuita (GitHub Pages, Netlify, Cloudflare Pages) serve; o site contém só o código, nunca os seus dados. Depois: Safari → Compartilhar → *Adicionar à Tela de Início*.
+
+**Dados ficam somente no aparelho** (IndexedDB). PC e celular **não sincronizam**. Use Ajustes → *Baixar backup* com frequência (o iOS pode apagar dados de sites que ficam sem uso; app instalado na tela de início é mais protegido).
+
+## Telas
+
+- **Painel** — 4 áreas (Meu ponto, Meu dinheiro, Minha faculdade, Próximos eventos), botão “Registrar agora”, contagem para os fechamentos semanal/mensal e “Respostas rápidas” (início das aulas, matrícula, prazo de cancelamento, disponibilidade).
+- **Ponto** — 4 batidas por botão ou manual; horas, intervalo, jornada prevista, diferença, excedente/pendente, valor produzido; correção com **histórico** (antes/depois, motivo, origem).
+- **Dinheiro** — Dia · Semana (seg–dom, clique no dia, comparativo com 4 semanas) · Mês (produzido → estimado → recebido, pagamentos, adicionais/descontos, comparativo de 6 meses) · Histórico (fechamentos, valor da hora por vigência, Excel/PDF).
+- **Faculdade** — calendário, grade semanal, disciplinas (professor, sala, horários, situação), provas e trabalhos, atividades complementares, alterações de matrícula, semestres/fontes (importar/atualizar calendário).
+- **Trabalho × Aulas** — escalas (rascunho → confirmação), conflitos, disponibilidade semanal, simulação do mês.
+- **Simulador** — horas/dia, meta mensal, aumento do valor da hora.
+- **Ajustes** — dados do estudante, % de hora extra, backup/restauração, apagar tudo.
+
+## Arquitetura
+
+```
+index.html · manifest.webmanifest · sw.js · css/style.css
+js/core/   lógica pura, sem DOM (é o que os testes cobrem)
+  time.js      datas ('AAAA-MM-DD', em UTC) e horas ('HH:MM')
+  money.js     centavos, vigência do valor da hora, formatação/parse
+  day.js       escala vigente, horas trabalhadas, calcDay
+  period.js    semana, mês, fechamento financeiro
+  academic.js  calendário UFES, alertas, fase do semestre, validação de import
+  planner.js   conflitos trabalho×aulas, disponibilidade, simulação mensal
+  simulator.js cenários hipotéticos
+  xlsx.js      gerador de .xlsx (zip sem compressão)
+js/db.js       IndexedDB (stores, backup, restore)
+js/store.js    estado em memória + operações (savePunch, fechamentos)
+js/ui.js       helpers de interface (esc() em todo texto do usuário)
+js/views/      uma tela por arquivo
+serve.js       servidor estático local · tools/ (ícones, e2e)
+```
+
+## Tabelas (IndexedDB `meu-ponto`)
+
+| Store | Chave | Conteúdo |
+|---|---|---|
+| `settings` | `key` | `student`, `overtimePct`, `divNotes` |
+| `rates` | `from` | valor da hora (`cents`) com data de vigência |
+| `schedules` | `id` | escalas: `kind`, `days[]`, 4 horários, `effectiveFrom`, `confirmed` |
+| `punches` | `date` | ponto do dia: `in`, `lunchOut`, `lunchIn`, `out`, `note` |
+| `punchLog` | `id` | histórico de alterações (`date`, `before`, `after`, `reason`, `source`) → `punches.date` |
+| `payments` | `id` | pagamento recebido: `month` (referência), `date`, `cents`, `note` |
+| `adjustments` | `id` | adicionais/descontos: `month` ou `*`, `kind`, `mode`, `value` |
+| `closings` | `key` (`W:data` / `M:AAAA-MM`) | snapshots de fechamento semanal/mensal |
+| `calendars` | `id` | semestre: `semester`, `year`, `resolution`, `source`, `verified`, `events[]`, `versions[]` |
+| `courses` | `id` | disciplina: professor, sala, `status`, `meetings[]` → `calendars.semester` |
+| `assessments` | `id` | provas/trabalhos → `courses.id` |
+| `activities` | `id` | atividades complementares |
+| `enrollChanges` | `id` | alterações de matrícula → `courses.id` |
+
+## Regras financeiras
+
+1. Dinheiro em **centavos inteiros**; arredondamento uma única vez por dia (8 h × R$ 11,92 = R$ 95,36).
+2. Quatro valores **nunca se misturam**: **produzido** (horas registradas × valor da hora) · **bruto estimado** (produzido + adicionais) · **líquido estimado** (bruto − descontos; só existe se houver descontos cadastrados, senão aparece “—”) · **recebido** (pagamentos que você registrou).
+3. Só se usam registros **efetivos** de ponto. Dia sem registro vale R$ 0,00; nada é estimado como ganho.
+4. Valor da hora tem **vigência**: dia anterior à data nova mantém o valor antigo.
+5. Excedente = horas além da jornada prevista (dia fora da escala: tudo é excedente). Vale a hora normal (**100 %**) a menos que você configure outro percentual em Ajustes. Adicionais e descontos só existem se cadastrados (fixo ou %; adicional incide sobre o produzido, desconto sobre o bruto).
+6. Previstas “até hoje” contam só de **hoje para trás e a partir do primeiro dia registrado** (não cobra horas de antes de usar o app nem de dias futuros).
+7. Divergência = recebido − estimado (líquido se houver, senão bruto). Só existe se houver pagamento registrado.
+8. Jornada de referência: seg–sex, 07:00–12:00 e 13:00–16:00 (8 h efetivas). Intervalo não é contado como trabalho.
+9. Sequência de batidas aceita: entrada → saída almoço → retorno → saída (ou só entrada → saída). Dia em andamento conta o trecho aberto até “agora”, apenas para hoje.
+10. Fechamentos semanais/mensais são guardados automaticamente ao abrir o app depois do fim do período; se os registros mudarem depois, aparece “alterado após o fechamento” e é possível refechar.
+
+## Regras do calendário acadêmico
+
+- Toda data oficial tem **semestre, ano, resolução e fonte**. Importação (JSON) rejeita calendário sem resolução/fonte e datas inválidas.
+- **Não se inventam datas.** Eventos que você mesmo cria ficam marcados “manual — não oficial”.
+- Atualizar um semestre existente **guarda a versão anterior** (`versions[]`); disciplinas, provas e demais registros nunca são apagados.
+- **Cancelamento de disciplina ≠ trancamento de curso** (aviso exibido no evento e na aba Matrícula).
+- Alertas (Painel e Calendário): matrícula, resultado, cancelamento, ajuste, início das aulas e fim do semestre — “em N dias”, “≤ 7 dias” em destaque, “em andamento”.
+- A **jornada de trabalho nunca muda sozinha**: escalas novas nascem como rascunho e só valem após “Confirmar e ativar”, a partir da data de vigência. Escalas confirmadas não são editadas (preserva horas previstas do passado); use “usar como base”.
+- Alerta de mudança de período: aparece quando faltam ≤ 60 dias para o início das aulas e não há escala de aulas confirmada.
+- Conflito = sobreposição entre aula e horas de trabalho (o almoço livre não conflita). Disponibilidade = trabalho previsto − conflitos. A simulação mensal é uma **projeção** (sem feriados/faltas/deslocamento).
+
+## Datas oficiais UFES — semestre 2027/1
+
+Fonte: <https://prograd.ufes.br/calendario> · **Resolução CEPE/UFES nº 173/2026**
+
+| Evento | Data |
+|---|---|
+| Solicitação de matrícula | 22 a 26/02/2027 |
+| Processamento das solicitações | 01 a 04/03/2027 |
+| Resultado provisório da matrícula | 05/03/2027 |
+| Recesso acadêmico | 01 a 07/03/2027 |
+| Início das aulas | 08/03/2027 |
+| Cancelamento de disciplinas | 08 a 11/03/2027 |
+| Ajuste de matrícula | 25 a 29/03/2027 |
+| Término do semestre letivo | 13/07/2027 |
+
+> **Origem das datas:** foram informadas por você no pedido; **eu não consegui conferi-las no site oficial**. O semestre está marcado **“a conferir com a fonte”** em Faculdade → Semestres / fontes. Confira e marque “conferido”. Observação: recesso (01–07/03) e processamento (01–04/03) se sobrepõem, como informado.
+
+## Testes realizados
+
+- `npm test`: **26 testes** em `tests/core.test.js` — horas e intervalos, 8 h × R$ 11,92 = R$ 95,36, semana R$ 476,80, excedente/pendente, hora extra configurada, dia incompleto/em andamento, ordem inválida, vigência do valor da hora, escala só confirmada, mês (produzido/bruto/líquido/recebido/divergência), datas UFES, alertas e fase, validação de importação, conflitos, disponibilidade, simulação, simulador, xlsx.
+- `tools/e2e.mjs`: **23 verificações** no Chrome real (390 px): registro e correção com histórico, validação, semana R$ 476,80, pagamento e divergência (−R$ 26,80), vigência (R$ 502,72), disciplina × conflito (1h40), rascunho de escala sem ativação automática, calendário/fonte, simulador, exportação Excel, backup, ausência de rolagem horizontal e de erros de JavaScript.
+- `.xlsx` gerado foi aberto como zip e cada XML validado como bem formado.
+
+## Pendências
+
+- **Não testado em iPhone real** (testado em Chrome emulando 390 px). Instalação offline exige hospedar em HTTPS.
+- **Conferir as datas da UFES** com o site oficial (ver acima).
+- **Sem sincronização** entre aparelhos; só backup manual em JSON.
+- **PDF** é feito pelo diálogo de impressão do navegador (“Salvar como PDF”); não há gerador próprio.
+- Sem feriados/faltas/atestados no cálculo da jornada prevista; sem horas noturnas, banco de horas ou DSR (só se você cadastrar como adicional/desconto).
+- Jornadas que viram a meia-noite não são suportadas (saída deve ser no mesmo dia).
+- Conferir regras do contrato (hora extra, descontos) antes de usar o “líquido estimado”.
+- Mensagem original de requisitos chegou cortada no trecho do simulador (“Quanto ganho se aumentar minha…”); implementado como aumento do valor da hora (% ou novo valor).

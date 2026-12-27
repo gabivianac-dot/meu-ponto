@@ -1,0 +1,48 @@
+import { S, setSetting, load } from '../store.js';
+import * as db from '../db.js';
+import { esc, toast, on, formData, download } from '../ui.js';
+import { todayStr } from '../core/time.js';
+
+export async function render(page, { rerender }) {
+  const st = S.settings.student || {};
+  const ot = S.settings.overtimePct ?? 100;
+  const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : null;
+  const counts = { 'Dias com ponto': S.punches.size, Pagamentos: S.payments.length, Disciplinas: S.courses.length, 'Alterações no histórico': S.punchLog.length };
+  page.innerHTML = `<h1>Ajustes</h1>
+    <form class="card" data-form="student"><h2>Estudante</h2><div class="form">
+      <div class="full"><label>Nome (opcional, fica só neste aparelho)</label><input name="name" maxlength="80" value="${esc(st.name || '')}"></div>
+      <div class="full"><label>Universidade</label><input name="university" maxlength="120" value="${esc(st.university || '')}"></div>
+      <div><label>Curso</label><input name="course" maxlength="80" value="${esc(st.course || '')}"></div><div><label>Modalidade</label><input name="mode" maxlength="40" value="${esc(st.mode || '')}"></div>
+      <div class="full"><button class="primary" type="submit">Salvar</button></div></div></form>
+    <form class="card" data-form="ot" style="margin-top:12px"><h2>Horas extras</h2>
+      <p class="small muted">Quanto vale cada hora além da jornada prevista, em % da hora normal. Deixe <b>100</b> se não houver adicional previsto no seu contrato. Nada é presumido.</p>
+      <label>Valor da hora extra (% da hora normal)</label><input name="pct" type="number" min="100" max="300" step="1" value="${ot}"><button class="primary" type="submit" style="margin-top:8px">Salvar</button></form>
+    <div class="card" style="margin-top:12px"><h2>Backup e privacidade</h2>
+      <p class="small">Seus dados ficam <b>somente neste aparelho</b> (armazenamento do navegador). Nada é enviado pela internet. Por isso, <b>faça backup</b>: se limpar os dados do Safari/Chrome ou trocar de celular, sem o arquivo de backup eles se perdem.</p>
+      <p class="small muted">Armazenamento persistente: ${persisted == null ? 'não informado pelo navegador' : persisted ? 'ativo' : 'não garantido (instale o app na tela de início)'} · ${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
+      <div class="row"><button class="primary" data-act="backup">Baixar backup (JSON)</button><label class="btn" style="margin:0">Restaurar backup<input type="file" accept=".json,application/json" data-restore hidden></label></div></div>
+    <div class="card" style="margin-top:12px"><h2>Zona de risco</h2><p class="small muted">Apaga todos os dados deste aparelho. Baixe um backup antes.</p><button class="danger" data-act="wipe">Apagar tudo</button></div>`;
+
+  on(page, 'submit', 'form[data-form=student]', async (el, ev) => { ev.preventDefault(); const f = formData(el); await setSetting('student', { name: f.name.trim(), university: f.university.trim(), course: f.course.trim(), mode: f.mode.trim() }); toast('Salvo'); });
+  on(page, 'submit', 'form[data-form=ot]', async (el, ev) => {
+    ev.preventDefault();
+    const v = Number(formData(el).pct);
+    if (!(v >= 100 && v <= 300)) return toast('Informe um percentual entre 100 e 300.', true);
+    await setSetting('overtimePct', v); toast('Salvo');
+  });
+  on(page, 'click', '[data-act=backup]', async () => { download(`meu-ponto-backup-${todayStr()}.json`, JSON.stringify(await db.exportAll(), null, 2), 'application/json'); toast('Backup baixado'); });
+  on(page, 'change', '[data-restore]', async (el) => {
+    const file = el.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!confirm('Restaurar substitui os dados atuais pelos do arquivo. Continuar?')) return;
+      await db.importAll(data); await load(); toast('Backup restaurado'); rerender();
+    } catch (e) { toast(e.message || 'Arquivo inválido', true); }
+  });
+  on(page, 'click', '[data-act=wipe]', async () => {
+    if (!confirm('Apagar TODOS os dados deste aparelho? Isso não pode ser desfeito.')) return;
+    if (!confirm('Tem certeza? Faça backup antes se quiser guardar algo.')) return;
+    await db.wipeAll(); location.hash = '#/painel'; location.reload();
+  });
+}
