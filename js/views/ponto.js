@@ -1,5 +1,6 @@
 import { S, ctx, savePunch, removePunch } from '../store.js';
 import { esc, money, toast, on, formData, cls } from '../ui.js';
+import { icon } from '../icons.js';
 import { todayStr, nowHHMM, addDays, fmtBR, WEEKDAYS, weekday, fmtDur, isValidDate } from '../core/time.js';
 import { calcDay, scheduleFor, workedFromPunch } from '../core/day.js';
 import { rateAt } from '../core/money.js';
@@ -47,7 +48,7 @@ export async function render(page, { q, rerender }) {
       <div class="t">${esc(WEEKDAYS[weekday(date)])}, ${fmtBR(date)}${date === today ? ' <span class="pill ok">hoje</span>' : ''}</div>
       <button data-go="${addDays(date, 1)}" aria-label="Próximo dia">›</button>
     </div>
-    ${date === today && nxt ? `<button class="primary big" data-act="quick">Registrar agora — ${esc(nxt[1])} (${nowHHMM()})</button>` : ''}
+    ${date === today && nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : ''}
     ${date === today && !nxt ? '<div class="note">Os 4 registros de hoje já foram feitos. Para corrigir, edite abaixo.</div>' : ''}
     <div style="margin:12px 0">${dayCardHtml(r)}</div>
     <form class="card" data-form="punch">

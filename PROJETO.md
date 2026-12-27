@@ -19,6 +19,7 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 
 ## Telas
 
+- **Navegação**: barra de abas inferior (Painel · Ponto · Dinheiro · Faculdade · Mais); “Mais” abre Trabalho × Aulas, Simulador e Ajustes. Visual estilo iOS, claro/escuro automático, ícones SVG (`js/icons.js`).
 - **Painel** — 4 áreas (Meu ponto, Meu dinheiro, Minha faculdade, Próximos eventos), botão “Registrar agora”, contagem para os fechamentos semanal/mensal e “Respostas rápidas” (início das aulas, matrícula, prazo de cancelamento, disponibilidade).
 - **Ponto** — 4 batidas por botão ou manual; horas, intervalo, jornada prevista, diferença, excedente/pendente, valor produzido; correção com **histórico** (antes/depois, motivo, origem).
 - **Dinheiro** — Dia · Semana (seg–dom, clique no dia, comparativo com 4 semanas) · Mês (produzido → estimado → recebido, pagamentos, adicionais/descontos, comparativo de 6 meses) · Histórico (fechamentos, valor da hora por vigência, Excel/PDF).

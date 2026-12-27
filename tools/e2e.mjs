@@ -138,6 +138,11 @@ try {
   check('Backup contém registros, histórico e calendário', JSON.parse(bk).p === 5 && JSON.parse(bk).l >= 7 && JSON.parse(bk).c === 1, bk);
 
   // Visual: screenshot do painel e do mês
+  for (const [n, h] of [['ponto', '#/ponto?d=2027-01-06'], ['mes', '#/dinheiro/mes?m=2027-01'], ['cal', '#/faculdade/calendario?m=2027-03'], ['mais', '#/mais'], ['integ', '#/integracao']]) {
+    await go(h); await sleep(300);
+    const sh = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(os.tmpdir(), `meuponto-${n}.png`), Buffer.from(sh.result.data, 'base64'));
+  }
   await go('#/painel');
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(os.tmpdir(), 'meuponto-painel.png'), Buffer.from(shot.result.data, 'base64'));

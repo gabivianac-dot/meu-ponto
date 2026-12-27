@@ -1,12 +1,12 @@
 // Service worker: funciona offline com cache dos arquivos do app. Não há requisições de dados do usuário.
-const CACHE = 'meu-ponto-v1';
+const CACHE = 'meu-ponto-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
-  './js/app.js', './js/ui.js', './js/db.js', './js/store.js',
+  './js/app.js', './js/ui.js', './js/icons.js', './js/db.js', './js/store.js',
   './js/core/time.js', './js/core/money.js', './js/core/day.js', './js/core/period.js', './js/core/academic.js',
   './js/core/planner.js', './js/core/simulator.js', './js/core/xlsx.js',
   './js/views/painel.js', './js/views/ponto.js', './js/views/dinheiro.js', './js/views/faculdade.js',
-  './js/views/integracao.js', './js/views/simulador.js', './js/views/ajustes.js',
+  './js/views/integracao.js', './js/views/simulador.js', './js/views/ajustes.js', './js/views/mais.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png',
 ];
 

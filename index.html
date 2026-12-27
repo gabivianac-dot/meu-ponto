@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090f16" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Meu Ponto">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -16,11 +17,9 @@
   <title>Meu Ponto | Minha Jornada</title>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">Meu Ponto <span>| Minha Jornada</span></div>
-    <nav id="nav" aria-label="Seções"></nav>
-  </header>
+  <header class="top"><div class="brand">Meu Ponto</div></header>
   <main id="app" tabindex="-1"><p class="muted pad">Carregando…</p></main>
+  <nav id="tabbar" class="tabbar" aria-label="Seções"></nav>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/app.js"></script>
 </body>

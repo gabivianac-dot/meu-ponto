@@ -7,14 +7,18 @@ import * as faculdade from './views/faculdade.js';
 import * as integracao from './views/integracao.js';
 import * as simulador from './views/simulador.js';
 import * as ajustes from './views/ajustes.js';
+import * as mais from './views/mais.js';
+import { icon } from './icons.js';
 
 const ROUTES = [
-  ['painel', 'Painel', painel], ['ponto', 'Ponto', ponto], ['dinheiro', 'Dinheiro', dinheiro],
-  ['faculdade', 'Faculdade', faculdade], ['integracao', 'Trabalho × Aulas', integracao],
-  ['simulador', 'Simulador', simulador], ['ajustes', 'Ajustes', ajustes],
+  ['painel', painel], ['ponto', ponto], ['dinheiro', dinheiro], ['faculdade', faculdade], ['mais', mais],
+  ['integracao', integracao], ['simulador', simulador], ['ajustes', ajustes],
 ];
+// barra de abas inferior (máx. 5 itens); integracao/simulador/ajustes ficam sob "Mais"
+const TABS = [['painel', 'Painel', 'home'], ['ponto', 'Ponto', 'clock'], ['dinheiro', 'Dinheiro', 'wallet'], ['faculdade', 'Faculdade', 'cap'], ['mais', 'Mais', 'more']];
+const UNDER_MORE = new Set(['integracao', 'simulador', 'ajustes']);
 const root = document.getElementById('app');
-const nav = document.getElementById('nav');
+const tabbar = document.getElementById('tabbar');
 
 function parseHash() {
   const [path, qs] = (location.hash.slice(2) || 'painel').split('?');
@@ -26,12 +30,16 @@ let seq = 0;
 export async function render() {
   const mine = ++seq;
   const { name, sub, q } = parseHash();
-  nav.innerHTML = ROUTES.map(([k, label]) => `<a href="#/${k}" class="${k === name ? 'on' : ''}">${esc(label)}</a>`).join('');
-  const view = ROUTES.find((r) => r[0] === name)[2];
+  const activeTab = UNDER_MORE.has(name) ? 'mais' : name;
+  tabbar.innerHTML = TABS.map(([k, label, ic]) => `<a href="#/${k}" class="${k === activeTab ? 'on' : ''}"${k === activeTab ? ' aria-current="page"' : ''}>${icon(ic, 24)}<span>${esc(label)}</span></a>`).join('');
+  const view = ROUTES.find((r) => r[0] === name)[1];
   // container novo a cada render: os ouvintes de evento das views não se acumulam
   const page = document.createElement('div');
   try {
-    await view.render(page, { sub, q, rerender: render, name });
+    if (UNDER_MORE.has(name)) page.innerHTML = `<a class="back" href="#/mais">${icon('back', 20)}Mais</a>`;
+    const body = document.createElement('div');
+    await view.render(body, { sub, q, rerender: render, name });
+    page.appendChild(body);
     applyBars(page);
   } catch (e) {
     console.error(e);
