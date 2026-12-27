@@ -4,6 +4,7 @@ import { UFES_2027_1 } from './core/academic.js';
 import { todayStr, nowMin, weekStart, addDays, monthOf, addMonths, monthRange } from './core/time.js';
 import { weekReport, monthReport } from './core/period.js';
 import { rateAt } from './core/money.js';
+import { scheduleFor, isWorkday, needsReason } from './core/day.js';
 
 export const S = {
   settings: {}, rates: [], schedules: [], punches: new Map(), punchLog: [], payments: [], adjustments: [],
@@ -55,23 +56,19 @@ export const currentRate = (date = todayStr()) => rateAt(S.rates, date);
  */
 export async function savePunch(date, fields, { reason = '', source = 'manual' } = {}) {
   const before = S.punches.get(date) || null;
+  // Regras do ponto: fora do expediente só como hora extra; horário já salvo só muda com motivo.
+  const overtime = !!(fields.overtime ?? before?.overtime);
+  if (!before && !overtime && !isWorkday(scheduleFor(S.schedules, date), date)) throw new Error('Dia sem expediente: só registre se for hora extra.');
   const next = {
-    date, in: fields.in || '', lunchOut: fields.lunchOut || '', lunchIn: fields.lunchIn || '', out: fields.out || '',
+    date, overtime, in: fields.in || '', lunchOut: fields.lunchOut || '', lunchIn: fields.lunchIn || '', out: fields.out || '',
     note: fields.note ?? before?.note ?? '', updatedAt: new Date().toISOString(),
   };
+  if (needsReason(before, next) && !reason.trim()) throw new Error('Informe o motivo da correção.');
   const pick = (p) => p && { in: p.in, lunchOut: p.lunchOut, lunchIn: p.lunchIn, out: p.out, note: p.note };
   const same = before && JSON.stringify(pick(before)) === JSON.stringify(pick(next));
   if (same) return;
   await db.put('punches', next);
   await db.put('punchLog', { id: db.uid(), date, at: next.updatedAt, source, reason, before: pick(before), after: pick(next) });
-  await load();
-}
-
-export async function removePunch(date, reason = '') {
-  const before = S.punches.get(date);
-  if (!before) return;
-  await db.put('punchLog', { id: db.uid(), date, at: new Date().toISOString(), source: 'exclusão', reason, before: { in: before.in, lunchOut: before.lunchOut, lunchIn: before.lunchIn, out: before.out, note: before.note }, after: null });
-  await db.del('punches', date);
   await load();
 }
 

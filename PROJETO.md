@@ -7,7 +7,7 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 | Objetivo | Comando |
 |---|---|
 | Abrir no PC | `iniciar.bat` (ou `node serve.js 8080`) → http://localhost:8080 |
-| Testes dos cálculos | `npm test` (26 testes, Node ≥ 20) |
+| Testes dos cálculos | `npm test` (28 testes, Node ≥ 20) |
 | Teste ponta a ponta no Chrome | `node serve.js 8765` e, em outro terminal, `node tools/e2e.mjs` |
 | Regerar ícones | `node tools/make-icons.mjs` |
 
@@ -21,7 +21,7 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 
 - **Navegação**: barra de abas inferior (Painel · Ponto · Dinheiro · Faculdade · Mais); “Mais” abre Trabalho × Aulas, Simulador e Ajustes. Visual estilo iOS, claro/escuro automático, ícones SVG (`js/icons.js`).
 - **Painel** — 4 áreas (Meu ponto, Meu dinheiro, Minha faculdade, Próximos eventos), botão “Registrar agora”, contagem para os fechamentos semanal/mensal e “Respostas rápidas” (início das aulas, matrícula, prazo de cancelamento, disponibilidade).
-- **Ponto** — 4 batidas por botão ou manual; horas, intervalo, jornada prevista, diferença, excedente/pendente, valor produzido; correção com **histórico** (antes/depois, motivo, origem).
+- **Ponto** — **fim de semana/folga fechado** (só abre como “hora extra”, marcada de propósito); **registro salvo fica fixado** (somente leitura; alterar horário salvo exige “Corrigir” + motivo); **não há exclusão de registros de ponto**. 4 batidas por botão ou manual; horas, intervalo, jornada prevista, diferença, excedente/pendente, valor produzido; correção com **histórico** (antes/depois, motivo, origem).
 - **Dinheiro** — Dia · Semana (seg–dom, clique no dia, comparativo com 4 semanas) · Mês (produzido → estimado → recebido, pagamentos, adicionais/descontos, comparativo de 6 meses) · Histórico (fechamentos, valor da hora por vigência, Excel/PDF).
 - **Faculdade** — calendário, grade semanal, disciplinas (professor, sala, horários, situação), provas e trabalhos, atividades complementares, alterações de matrícula, semestres/fontes (importar/atualizar calendário).
 - **Trabalho × Aulas** — escalas (rascunho → confirmação), conflitos, disponibilidade semanal, simulação do mês.
@@ -76,8 +76,9 @@ serve.js       servidor estático local · tools/ (ícones, e2e)
 6. Previstas “até hoje” contam só de **hoje para trás e a partir do primeiro dia registrado** (não cobra horas de antes de usar o app nem de dias futuros).
 7. Divergência = recebido − estimado (líquido se houver, senão bruto). Só existe se houver pagamento registrado.
 8. Jornada de referência: seg–sex, 07:00–12:00 e 13:00–16:00 (8 h efetivas). Intervalo não é contado como trabalho.
-9. Sequência de batidas aceita: entrada → saída almoço → retorno → saída (ou só entrada → saída). Dia em andamento conta o trecho aberto até “agora”, apenas para hoje.
-10. Fechamentos semanais/mensais são guardados automaticamente ao abrir o app depois do fim do período; se os registros mudarem depois, aparece “alterado após o fechamento” e é possível refechar.
+9. **Regras do ponto:** dia fora da escala (sáb/dom) só aceita registro marcado como hora extra (`overtime`), validado também no `store.savePunch`; horário já salvo só muda com motivo (`needsReason`) e a alteração fica em `punchLog`; não existe exclusão de ponto.
+10. Sequência de batidas aceita: entrada → saída almoço → retorno → saída (ou só entrada → saída). Dia em andamento conta o trecho aberto até “agora”, apenas para hoje.
+11. Fechamentos semanais/mensais são guardados automaticamente ao abrir o app depois do fim do período; se os registros mudarem depois, aparece “alterado após o fechamento” e é possível refechar.
 
 ## Regras do calendário acadêmico
 
@@ -109,7 +110,7 @@ Fonte: <https://prograd.ufes.br/calendario> · **Resolução CEPE/UFES nº 173/2
 
 ## Testes realizados
 
-- `npm test`: **26 testes** em `tests/core.test.js` — horas e intervalos, 8 h × R$ 11,92 = R$ 95,36, semana R$ 476,80, excedente/pendente, hora extra configurada, dia incompleto/em andamento, ordem inválida, vigência do valor da hora, escala só confirmada, mês (produzido/bruto/líquido/recebido/divergência), datas UFES, alertas e fase, validação de importação, conflitos, disponibilidade, simulação, simulador, xlsx.
+- `npm test`: **28 testes** em `tests/core.test.js` — horas e intervalos, 8 h × R$ 11,92 = R$ 95,36, semana R$ 476,80, excedente/pendente, hora extra configurada, dia incompleto/em andamento, ordem inválida, vigência do valor da hora, escala só confirmada, mês (produzido/bruto/líquido/recebido/divergência), datas UFES, alertas e fase, validação de importação, conflitos, disponibilidade, simulação, simulador, xlsx.
 - `tools/e2e.mjs`: **23 verificações** no Chrome real (390 px): registro e correção com histórico, validação, semana R$ 476,80, pagamento e divergência (−R$ 26,80), vigência (R$ 502,72), disciplina × conflito (1h40), rascunho de escala sem ativação automática, calendário/fonte, simulador, exportação Excel, backup, ausência de rolagem horizontal e de erros de JavaScript.
 - `.xlsx` gerado foi aberto como zip e cada XML validado como bem formado.
 

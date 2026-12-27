@@ -4,9 +4,12 @@ import { icon } from '../icons.js';
 import { todayStr, nowHHMM, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
 import { weekReport, monthReport } from '../core/period.js';
 import { allEvents, alertsFor, nextOfKind } from '../core/academic.js';
-import { dayResult, nextField, dayCardHtml } from './ponto.js';
+import { scheduleFor, isWorkday } from '../core/day.js';
+import { dayResult, nextField } from './ponto.js';
 import { nextClasses, alertHtml } from './faculdade.js';
 import { transitionAlert, availabilitySummary } from './integracao.js';
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export async function render(page, { rerender }) {
   const today = todayStr();
@@ -15,7 +18,8 @@ export async function render(page, { rerender }) {
   const week = weekReport(today, c);
   const month = monthReport(monthOf(today), c, S.adjustments, S.payments);
   const punch = S.punches.get(today);
-  const nxt = nextField(punch);
+  const blocked = !punch && !isWorkday(scheduleFor(S.schedules, today), today); // fim de semana/folga: só como hora extra
+  const nxt = blocked ? null : nextField(punch);
   const evs = allEvents(S.calendars);
   const alerts = alertsFor(evs, today, 120);
   const classes = nextClasses(3);
@@ -35,15 +39,15 @@ export async function render(page, { rerender }) {
       <div class="sub">valor das horas registradas · não é pagamento confirmado</div>
       <div class="row3">
         <div><span>Semana</span><b>${money(week.produced)}</b></div>
-        <div><span>${esc(fmtMonthBR(monthOf(today)).split(' de ')[0])}</span><b>${money(month.produced)}</b></div>
+        <div><span>${esc(cap(fmtMonthBR(monthOf(today)).split(' de ')[0]))}</span><b>${money(month.produced)}</b></div>
         <div><span>Horas hoje</span><b>${fmtDur(day.worked)}</b></div>
       </div>
     </section>
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
-    ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : '<div class="note">Os 4 registros de hoje estão feitos.</div>'}
+    ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> O ponto fica fechado. Só registre se fez hora extra: <a href="#/ponto?d=${today}&ot=1">registrar hora extra</a></div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}
 
     <div class="grid two" style="margin-top:14px">
-      <section class="card"><h2>${icon('clock', 20)} Meu ponto</h2>${dayCardHtml(day)}
+      <section class="card"><h2>${icon('clock', 20)} Meu ponto</h2><div class="mini"><div><span>Trabalhadas</span><b>${fmtDur(day.worked)}</b></div><div><span>Prevista</span><b>${fmtDur(day.expected)}</b></div><div><span>Diferença</span><b class="${cls(day.diff)}">${day.expected === 0 && day.worked === 0 ? '—' : fmtDur(day.diff, true)}</b></div></div>
         <p class="small muted" style="margin:10px 0 4px">Hoje: ${[punch?.in, punch?.lunchOut, punch?.lunchIn, punch?.out].map((x) => x || '--:--').join(' · ')}</p>
         <p style="margin:6px 0 0"><b>No mês:</b> ${fmtDur(month.worked)} em ${month.daysWorked} dia(s) · previstas até hoje ${fmtDur(month.expectedToDate)} <span class="${cls(month.diff)}">(${fmtDur(month.diff, true)})</span></p></section>
 

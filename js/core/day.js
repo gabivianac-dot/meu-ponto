@@ -24,6 +24,17 @@ export function segments(schedule) {
 
 export const scheduleMinutes = (schedule) => segments(schedule).reduce((t, [x, y]) => t + (y - x), 0);
 
+/** Dia de expediente na escala vigente (sem escala cadastrada, não bloqueia). Fora dele, ponto só como hora extra. */
+export function isWorkday(schedule, date) {
+  return !schedule || schedule.days.includes(weekday(date));
+}
+
+/** Corrigir um horário JÁ salvo exige motivo (o registro salvo fica fixo). Preencher campo vazio não exige. */
+export function needsReason(before, after) {
+  if (!before) return false;
+  return FIELDS.some((f) => before[f] && before[f] !== (after[f] || ''));
+}
+
 /** Minutos previstos para a data (0 se não for dia de trabalho da escala). */
 export function expectedMinutes(schedule, date) {
   if (!schedule || !schedule.days.includes(weekday(date))) return 0;

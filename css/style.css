@@ -67,7 +67,7 @@ a { color: var(--brand-text); }
 .hero .sub { font-size: 12.5px; opacity: .8; }
 .hero .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 .hero .row3 div { background: rgba(255, 255, 255, .14); border-radius: 14px; padding: 9px 10px; }
-.hero .row3 span { text-transform: capitalize; display: block; font-size: 11.5px; opacity: .85; }
+.hero .row3 span { display: block; font-size: 11.5px; opacity: .85; }
 .hero .row3 b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
 
 /* ----- botões ----- */
@@ -159,3 +159,54 @@ pre.note { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12p
   .top, .tabbar, #toast, .noprint, .tabs, .back, button { display: none !important; }
   body { background: #fff; color: #000; } main { max-width: none; padding: 0; } .card, .hero { border: 0; box-shadow: none; padding: 4px 0; break-inside: avoid; background: none; color: #000; }
 }
+
+/* ===== Camada "vidro" (glass): superfícies translúcidas com desfoque sobre fundo colorido ===== */
+:root {
+  --glass: rgba(255, 255, 255, .58); --glass-strong: rgba(255, 255, 255, .78); --glass-line: rgba(255, 255, 255, .75);
+  --glass-shadow: 0 10px 34px rgba(40, 60, 110, .13), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --glass: rgba(28, 40, 56, .52); --glass-strong: rgba(34, 48, 66, .72); --glass-line: rgba(255, 255, 255, .11); --glass-shadow: 0 10px 34px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .09); }
+}
+body {
+  background:
+    radial-gradient(60vmax 60vmax at 8% -6%, rgba(45, 212, 191, .42), transparent 60%),
+    radial-gradient(55vmax 55vmax at 105% 12%, rgba(129, 140, 248, .34), transparent 58%),
+    radial-gradient(60vmax 60vmax at 50% 112%, rgba(244, 114, 182, .26), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.card, .tabs a, button, .btn, .alert, .note, .punch .p, .cal .d, .grid.stats .card, input, select, textarea { backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%); }
+.card { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); }
+.card .card, .grid.stats .card { background: var(--glass); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border: 1px solid var(--glass-line); }
+.card.hl { background: linear-gradient(135deg, rgba(11, 95, 88, .88), rgba(20, 150, 138, .7)); border: 1px solid rgba(255, 255, 255, .35); }
+.hero { background: linear-gradient(140deg, rgba(10, 82, 76, .9), rgba(20, 150, 138, .72)); border: 1px solid rgba(255, 255, 255, .38); box-shadow: 0 16px 40px rgba(15, 118, 110, .32), inset 0 1px 0 rgba(255, 255, 255, .4); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); }
+.hero .row3 div { background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .22); }
+.tabbar { left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); max-width: 520px; margin: 0 auto; border-radius: 28px; border: 1px solid var(--glass-line); background: var(--glass-strong); box-shadow: 0 14px 40px rgba(30, 45, 90, .22), inset 0 1px 0 rgba(255, 255, 255, .6); padding: 6px; }
+.tabbar a.on { background: color-mix(in srgb, var(--brand) 14%, transparent); }
+main { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 40px); }
+#toast { bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 28px); }
+button, .btn { background: var(--glass); border: 1px solid var(--glass-line); }
+button.primary { background: linear-gradient(135deg, #0f766e, #14907f); border-color: rgba(255, 255, 255, .3); box-shadow: 0 8px 22px rgba(15, 118, 110, .3), inset 0 1px 0 rgba(255, 255, 255, .25); }
+button.danger { background: transparent; }
+.tabs a { background: var(--glass); border-color: var(--glass-line); }
+.tabs a.on { background: linear-gradient(135deg, #0f766e, #14907f); border-color: rgba(255, 255, 255, .3); }
+input, select, textarea { background: rgba(255, 255, 255, .5); border: 1px solid var(--glass-line); }
+@media (prefers-color-scheme: dark) { input, select, textarea { background: rgba(255, 255, 255, .07); } }
+input:focus, select:focus, textarea:focus { background: var(--glass-strong); }
+.punch .p { background: var(--glass); border: 1px solid var(--glass-line); }
+.punch .p.next { background: color-mix(in srgb, var(--brand) 14%, var(--glass)); border-color: var(--brand); }
+.punch .p input { background: var(--glass-strong); }
+input[readonly] { opacity: .85; background: transparent; border-style: dashed; }
+.cal .d { background: var(--glass); } .cal .d.out { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.note { background: var(--glass); border: 1px solid var(--glass-line); }
+.menu .bubble { background: color-mix(in srgb, var(--brand) 16%, transparent); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: #ffffff; --glass-strong: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --glass: #141d27; --glass-strong: #1b2632; } }
+}
+
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mini div { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; padding: 9px 11px; }
+.mini span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.mini b { font-size: 18px; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }

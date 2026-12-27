@@ -57,12 +57,20 @@ try {
   t = await text();
   check('Dia 07-12/13-16 = 8h00 e R$ 95,36', /8h00/.test(t) && /R\$ 95,36/.test(t), t.slice(0, 400));
 
+  // Registro salvo fica fixo (somente leitura); alterar exige motivo
+  await go('#/ponto?d=2027-01-04');
+  check('Registro salvo fica fixado (campos somente leitura)', await ev("document.querySelector('[name=out]').readOnly === true"));
+  const semMotivo = await ev("import(new URL('js/store.js', location.href.split('#')[0]).href).then(m => m.savePunch('2027-01-04', { in: '07:00', lunchOut: '12:00', lunchIn: '13:00', out: '17:30' }, { reason: '' }).then(() => 'gravou', (e) => e.message))");
+  check('Store recusa mudar horário salvo sem motivo', /motivo/.test(semMotivo), semMotivo);
+  check('Não existe botão de excluir registro do ponto', await ev("!document.querySelector('[data-act=del]')"));
+  await go('#/ponto?d=2027-01-04&edit=1');
   // Correção com motivo gera histórico
   await ev(`(()=>{document.querySelector('[name=out]').value='17:00';document.querySelector('[name=reason]').value='saí mais tarde';document.querySelector('form[data-form=punch]').requestSubmit();})()`);
   await sleep(600);
   t = await text();
   check('Correção registrada no histórico com motivo', /saí mais tarde/.test(t) && /correção/.test(t));
   check('Hora extra de 1h00 exibida', /1h00/.test(t));
+  await go('#/ponto?d=2027-01-04&edit=1');
   await ev(`(()=>{document.querySelector('[name=out]').value='16:00';document.querySelector('[name=reason]').value='voltei ao correto';document.querySelector('form[data-form=punch]').requestSubmit();})()`);
   await sleep(600);
 
@@ -136,6 +144,17 @@ try {
   // Backup
   const bk = await ev(`(async()=>{const m=await import(new URL('js/db.js', location.href.split('#')[0]).href);const d=await m.exportAll();return JSON.stringify({p:d.stores.punches.length,l:d.stores.punchLog.length,c:d.stores.calendars.length})})()`);
   check('Backup contém registros, histórico e calendário', JSON.parse(bk).p === 5 && JSON.parse(bk).l >= 7 && JSON.parse(bk).c === 1, bk);
+
+  // Fim de semana: ponto fechado; só abre como hora extra
+  await go('#/ponto?d=2027-01-09');
+  check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=punch]')") && /Registrar hora extra/.test(await text()));
+  const sab = await ev("import(new URL('js/store.js', location.href.split('#')[0]).href).then(m => m.savePunch('2027-01-09', { in: '08:00', out: '12:00' }, {}).then(() => 'gravou', (e) => e.message))");
+  check('Store recusa registrar no sábado sem marcar hora extra', /hora extra/.test(sab), sab);
+  await go('#/ponto?d=2027-01-09&ot=1');
+  await ev(`(()=>{const f=(n,v)=>document.querySelector('[name='+n+']').value=v; f('in','08:00');f('out','12:00');document.querySelector('form[data-form=punch]').requestSubmit();})()`);
+  await sleep(600);
+  t = await text();
+  check('Hora extra no sábado: 4h00 tudo excedente a R$ 13,00/h = R$ 52,00', /4h00/.test(t) && /R\$ 52,00/.test(t) && /hora extra/.test(t), t.slice(0, 300));
 
   // Visual: screenshot do painel e do mês
   for (const [n, h] of [['ponto', '#/ponto?d=2027-01-06'], ['mes', '#/dinheiro/mes?m=2027-01'], ['cal', '#/faculdade/calendario?m=2027-03'], ['mais', '#/mais'], ['integ', '#/integracao']]) {

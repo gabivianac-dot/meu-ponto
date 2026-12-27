@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toMin, fmtDur, addDays, weekStart, weekday, monthRange, addMonths, isValidDate, daysBetween } from '../js/core/time.js';
 import { rateAt, centsForMinutes, fmtMoney, parseMoney } from '../js/core/money.js';
-import { calcDay, workedFromPunch, scheduleFor, expectedMinutes } from '../js/core/day.js';
+import { calcDay, workedFromPunch, scheduleFor, expectedMinutes, isWorkday, needsReason } from '../js/core/day.js';
 import { weekReport, monthReport, buildDays } from '../js/core/period.js';
 import { UFES_2027_1, alertsFor, phaseAt, validateCalendar, nextOfKind } from '../js/core/academic.js';
 import { classConflicts, weeklyAvailability, simulateMonth } from '../js/core/planner.js';
@@ -243,4 +243,19 @@ test('crc32 conhecido e xlsx gera zip válido', () => {
   const x = buildXlsx([{ name: 'Teste', rows: [['A', { v: 'B', bold: true }], [1, { v: 95.36, money: true }]] }]);
   assert.equal(x[0], 0x50); assert.equal(x[1], 0x4b);
   assert.ok(x.length > 500);
+});
+
+// --- regras do ponto ---
+test('sábado e domingo não são dia de expediente; sem escala não bloqueia', () => {
+  assert.equal(isWorkday(recesso, '2027-01-04'), true);  // segunda
+  assert.equal(isWorkday(recesso, '2027-01-09'), false); // sábado
+  assert.equal(isWorkday(recesso, '2027-01-10'), false); // domingo
+  assert.equal(isWorkday(null, '2027-01-09'), true);
+});
+test('registro salvo é fixo: alterar horário salvo exige motivo; preencher vazio não', () => {
+  const salvo = { in: '07:00', lunchOut: '12:00', lunchIn: '', out: '' };
+  assert.equal(needsReason(null, { in: '07:00' }), false);
+  assert.equal(needsReason(salvo, { ...salvo, lunchIn: '13:00' }), false);
+  assert.equal(needsReason(salvo, { ...salvo, in: '07:10' }), true);
+  assert.equal(needsReason(salvo, { ...salvo, lunchOut: '' }), true); // apagar horário salvo também conta
 });
