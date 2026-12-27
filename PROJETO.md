@@ -11,6 +11,8 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 | Teste ponta a ponta no Chrome | `node serve.js 8765` e, em outro terminal, `node tools/e2e.mjs` |
 | Regerar ícones | `node tools/make-icons.mjs` |
 
+**Publicado em:** <https://gabivianac-dot.github.io/meu-ponto/> (GitHub Pages, repositório público `gabivianac-dot/meu-ponto`, branch `main`). Para atualizar: `git push` e aguardar ~1 min; ao mexer em `js/`, suba a versão de `CACHE` no `sw.js`.
+
 **No iPhone:** o app precisa ser servido por **HTTPS** para instalar na tela de início e funcionar offline (Service Worker exige HTTPS). Abrir por `http://IP-do-PC:8080` (`node serve.js --lan`) funciona só para testar, sem offline. Hospedagem estática gratuita (GitHub Pages, Netlify, Cloudflare Pages) serve; o site contém só o código, nunca os seus dados. Depois: Safari → Compartilhar → *Adicionar à Tela de Início*.
 
 **Dados ficam somente no aparelho** (IndexedDB). PC e celular **não sincronizam**. Use Ajustes → *Baixar backup* com frequência (o iOS pode apagar dados de sites que ficam sem uso; app instalado na tela de início é mais protegido).

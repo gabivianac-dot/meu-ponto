@@ -44,7 +44,7 @@ try {
   for (let i = 0; i < 40 && /Carregando/.test(await text().catch(() => 'Carregando')); i++) await sleep(250);
 
   let t = await text();
-  if (/Carregando/.test(t)) { console.log('ERROS DE PÁGINA:', errors); console.log('import:', await ev(`import('/js/app.js').then(()=>'ok').catch(e=>String(e&&e.stack||e))`)); }
+  if (/Carregando/.test(t)) { console.log('ERROS DE PÁGINA:', errors); console.log('import:', await ev(`import(new URL('js/app.js', location.href.split('#')[0]).href).then(()=>'ok').catch(e=>String(e&&e.stack||e))`)); }
   check('Painel renderiza', /Meu ponto/.test(t) && /Meu dinheiro/.test(t) && /Minha faculdade/.test(t) && /Próximos eventos/.test(t), t.slice(0, 200));
   check('Alerta de matrícula UFES no painel', /Solicitação de matrícula/.test(t));
   check('Resposta rápida: início das aulas', /08\/03\/2027/.test(t));
@@ -134,7 +134,7 @@ try {
   check('Exportar Excel sem erro', /Planilha gerada/.test(await ev('document.getElementById("toast").textContent')));
 
   // Backup
-  const bk = await ev(`(async()=>{const m=await import('/js/db.js');const d=await m.exportAll();return JSON.stringify({p:d.stores.punches.length,l:d.stores.punchLog.length,c:d.stores.calendars.length})})()`);
+  const bk = await ev(`(async()=>{const m=await import(new URL('js/db.js', location.href.split('#')[0]).href);const d=await m.exportAll();return JSON.stringify({p:d.stores.punches.length,l:d.stores.punchLog.length,c:d.stores.calendars.length})})()`);
   check('Backup contém registros, histórico e calendário', JSON.parse(bk).p === 5 && JSON.parse(bk).l >= 7 && JSON.parse(bk).c === 1, bk);
 
   // Visual: screenshot do painel e do mês
