@@ -44,3 +44,7 @@ export function on(root, type, selector, fn) {
 }
 
 export const opt = (value, label, sel) => `<option value="${esc(value)}"${String(value) === String(sel) ? ' selected' : ''}>${esc(label)}</option>`;
+
+/** Seção recolhida (detalhes a um toque). hint = selo pequeno ao lado do título. */
+export const fold = (title, body, hint = '', open = false) =>
+  `<details class="fold"${open ? ' open' : ''}><summary><span>${title}</span>${hint ? `<small>${hint}</small>` : ''}</summary><div class="body">${body}</div></details>`;

@@ -91,6 +91,7 @@ try {
 
   // Mês: pagamento e divergência
   await go('#/dinheiro/mes?m=2027-01');
+  await ev("document.querySelectorAll('details').forEach(d => { d.open = true; })");
   t = await text();
   check('Mês: produzido R$ 476,80, líquido não inventado', /R\$ 476,80/.test(t) && /cadastre os descontos/.test(t));
   await ev(`(()=>{const f=document.querySelector('form[data-form=pay]');f.querySelector('[name=value]').value='450,00';f.requestSubmit();})()`);
@@ -125,6 +126,7 @@ try {
 
   // Calendário
   await go('#/faculdade/calendario?m=2027-03');
+  await ev("document.querySelectorAll('details').forEach(d => { d.open = true; })");
   t = await text();
   check('Calendário de março mostra cancelamento e a observação de não ser trancamento', /Cancelamento de disciplinas/.test(t) && /não é trancamento de curso/.test(t));
   check('Fonte e resolução identificadas', /173\/2026/.test(t));

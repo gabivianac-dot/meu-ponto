@@ -67,7 +67,7 @@ export async function render(page, { q, rerender }) {
       <div class="small muted">${esc(KINDS[s.kind] || '')} · ${s.days.map((d) => WEEKDAYS_SHORT[d]).join(', ')} · ${esc(s.in)}–${esc(s.lunchOut)} / ${esc(s.lunchIn)}–${esc(s.out)} (${fmtDur(scheduleMinutes(s))}/dia) · vale a partir de ${s.effectiveFrom <= '2000-01-01' ? 'sempre' : fmtBR(s.effectiveFrom)}</div>
       <div class="row"><button class="link" data-s="${esc(s.id)}">analisar</button>${s.confirmed ? `<button class="link" data-base="${esc(s.id)}">usar como base</button>` : `<button class="link" data-edit="${esc(s.id)}">editar</button><button class="primary" data-confirm="${esc(s.id)}">Confirmar e ativar</button>`}<button class="link" data-del="${esc(s.id)}">excluir</button></div></div>`).join('')}
 
-    <form class="card" data-form="sch"><h2>${edit ? 'Editar rascunho' : 'Nova escala (cria rascunho)'}</h2>
+    <details class="fold" ${form ? 'open' : ''}><summary><span>${edit ? 'Editar rascunho' : 'Nova escala (cria rascunho)'}</span></summary><div class="body"><form data-form="sch">
       <p class="small muted">A escala só passa a valer depois que você clicar em “Confirmar e ativar”. Escalas confirmadas não são editadas (preservam o histórico de horas previstas); use “usar como base”.</p>
       <div class="form"><div class="full"><label>Nome</label><input name="name" required maxlength="80" value="${esc(form?.name || '')}"></div>
         <div><label>Tipo</label><select name="kind">${Object.entries(KINDS).map(([k, v]) => opt(k, v, form?.kind || 'aulas')).join('')}</select></div>
@@ -75,7 +75,7 @@ export async function render(page, { q, rerender }) {
         <div class="full"><label>Dias de trabalho</label><div class="row">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label class="chk"><input type="checkbox" name="day${d}" ${(form?.days || [1, 2, 3, 4, 5]).includes(d) ? 'checked' : ''}>${WEEKDAYS_SHORT[d]}</label>`).join('')}</div></div>
         <div><label>Entrada</label><input type="time" name="in" required value="${esc(form?.in || '07:00')}"></div><div><label>Saída p/ almoço</label><input type="time" name="lunchOut" required value="${esc(form?.lunchOut || '12:00')}"></div>
         <div><label>Retorno</label><input type="time" name="lunchIn" required value="${esc(form?.lunchIn || '13:00')}"></div><div><label>Saída final</label><input type="time" name="out" required value="${esc(form?.out || '16:00')}"></div>
-        <div class="full row"><button class="primary" type="submit">Salvar rascunho</button>${form ? '<button type="button" data-cancel>Cancelar</button>' : ''}</div></div></form>
+        <div class="full row"><button class="primary" type="submit">Salvar rascunho</button>${form ? '<button type="button" data-cancel>Cancelar</button>' : ''}</div></div></form></div></details>
 
     <h2 style="margin-top:16px">Análise: escala × aulas</h2>
     <div class="card"><div class="form">
@@ -85,9 +85,9 @@ export async function render(page, { q, rerender }) {
       ${!ms.length ? '<p class="note">Cadastre as disciplinas e horários em Faculdade → Disciplinas para analisar conflitos.</p>' : ''}</div>
     <div class="card" style="margin-top:12px"><h2>Conflitos</h2>${conflicts.length ? `<table><tr><th>Dia</th><th>Disciplina</th><th>Aula</th><th class="r">Conflito</th></tr>${conflicts.map((c) => `<tr><td>${WEEKDAYS[c.weekday]}</td><td>${esc(c.courseName)}</td><td>${esc(c.start)}–${esc(c.end)}</td><td class="r neg">${fmtDur(c.overlapMin)}</td></tr>`).join('')}</table>` : `<p class="empty">${ms.length ? '✓ Nenhum conflito entre o horário de trabalho e as aulas.' : 'Sem aulas cadastradas.'}</p>`}
       <p class="small muted">Só conta como conflito a sobreposição com horas de trabalho; o intervalo de almoço fica livre.</p></div>
-    <div class="card" style="margin-top:12px"><h2>Disponibilidade semanal</h2><div class="scroll"><table><tr><th>Dia</th><th class="r">Trabalho previsto</th><th class="r">Em aula</th><th class="r">Conflito</th><th class="r">Possível</th></tr>
+    <details class="fold"><summary><span>Disponibilidade semanal</span></summary><div class="body"><div class="scroll"><table><tr><th>Dia</th><th class="r">Trabalho previsto</th><th class="r">Em aula</th><th class="r">Conflito</th><th class="r">Possível</th></tr>
       ${av.perDay.filter((d) => d.planned || d.classMin).map((d) => `<tr><td>${WEEKDAYS[d.weekday]}</td><td class="r">${fmtDur(d.planned)}</td><td class="r">${fmtDur(d.classMin)}</td><td class="r ${d.conflict ? 'neg' : ''}">${fmtDur(d.conflict)}</td><td class="r">${fmtDur(d.possible)}</td></tr>`).join('')}
-      <tr class="total"><td>Semana</td><td class="r">${fmtDur(av.planned)}</td><td class="r">${fmtDur(av.classMin)}</td><td class="r">${fmtDur(av.conflict)}</td><td class="r">${fmtDur(av.possible)}</td></tr></table></div></div>
+      <tr class="total"><td>Semana</td><td class="r">${fmtDur(av.planned)}</td><td class="r">${fmtDur(av.classMin)}</td><td class="r">${fmtDur(av.conflict)}</td><td class="r">${fmtDur(av.possible)}</td></tr></table></div></div></details>
     <div class="card" style="margin-top:12px"><h2>Simulação — ${esc(fmtMonthBR(ym))}</h2>
       <div class="grid stats">
         <div class="card stat"><div class="l">Escala vigente hoje (sem aulas)</div><div class="v">${simNow ? money(simNow.cents) : '—'}</div><div class="s">${simNow ? `${fmtDur(simNow.minutes)} em ${simNow.days} dias` : ''}</div></div>

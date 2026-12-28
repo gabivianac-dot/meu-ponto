@@ -63,9 +63,9 @@ export async function render(page, { rerender }) {
       <section class="card"><h2>${icon('bell', 20)} Próximos eventos</h2>${alerts.length ? alerts.slice(0, 6).map(alertHtml).join('') : '<p class="muted">Sem eventos acadêmicos próximos.</p>'}</section>
     </div>
 
-    <section class="card" style="margin-top:12px"><h2>${icon('calendar', 20)} Fechamentos</h2>
+    <details class="fold"><summary><span>Fechamentos semanal e mensal</span></summary><div class="body">
       <div class="cmp" style="grid-template-columns:72px 1fr 128px"><span>Semanal</span>${barHtml(7 - cd.weekDays, 7)}<span class="r">${cd.weekDays === 0 ? 'fecha hoje' : `em ${cd.weekDays} dia(s)`} · dom ${fmtBRshort(cd.weekEnd)}</span></div>
-      <div class="cmp" style="grid-template-columns:72px 1fr 128px"><span>Mensal</span>${barHtml(Number(today.slice(8)), Number(cd.monthEnd.slice(8)))}<span class="r">${cd.monthDays === 0 ? 'fecha hoje' : `em ${cd.monthDays} dia(s)`} · ${fmtBRshort(cd.monthEnd)}</span></div></section>
+      <div class="cmp" style="grid-template-columns:72px 1fr 128px"><span>Mensal</span>${barHtml(Number(today.slice(8)), Number(cd.monthEnd.slice(8)))}<span class="r">${cd.monthDays === 0 ? 'fecha hoje' : `em ${cd.monthDays} dia(s)`} · ${fmtBRshort(cd.monthEnd)}</span></div></div></details>
 
     <section class="card" style="margin-top:12px"><h2>Respostas rápidas</h2><table>
       <tr><td>Quando começam as aulas?</td><td>${esc(when(ini))}</td></tr>

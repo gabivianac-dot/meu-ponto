@@ -1,6 +1,6 @@
 import { S, save, remove } from '../store.js';
 import { uid } from '../db.js';
-import { esc, toast, on, formData, subTabs, opt } from '../ui.js';
+import { esc, toast, on, formData, subTabs, opt, fold } from '../ui.js';
 import { todayStr, nowMin, toMin, addDays, addMonths, monthOf, monthRange, fmtBR, fmtMonthBR, WEEKDAYS, WEEKDAYS_SHORT, weekday, eachDay, isValidDate, daysBetween } from '../core/time.js';
 import { KIND_LABEL, KIND_NOTE, allEvents, alertsFor, validateCalendar } from '../core/academic.js';
 
@@ -53,14 +53,13 @@ function calendario(box, { q }) {
   ].join('');
   const inMonth = evs.filter((e) => e.start <= to && (e.end || e.start) >= from).sort((a, b) => a.start.localeCompare(b.start));
   box.innerHTML = `
-    ${alerts.length ? `<div class="card" style="margin-bottom:12px"><h2>Alertas</h2>${alerts.map(alertHtml).join('')}</div>` : ''}
+    ${alerts.length ? `<div class="card" style="margin-bottom:12px"><h2>Alertas</h2>${alerts.slice(0, 3).map(alertHtml).join('')}${alerts.length > 3 ? fold(`Mais ${alerts.length - 3} alerta(s)`, alerts.slice(3).map(alertHtml).join('')) : ''}</div>` : ''}
     <div class="card">
       <div class="nav-row"><button data-m="${addMonths(ym, -1)}">‹</button><div class="t">${esc(fmtMonthBR(ym))}</div><button data-m="${addMonths(ym, 1)}">›</button></div>
       <div class="cal">${WEEKDAYS_SHORT.slice(1).concat(WEEKDAYS_SHORT[0]).map((w) => `<div class="h">${w}</div>`).join('')}
       ${cells.map((d) => (d ? `<div class="d ${d === today ? 'today' : ''}"><span class="n">${Number(d.slice(8))}</span>${chips(d)}</div>` : '<div class="d out"></div>')).join('')}</div>
     </div>
-    <div class="card" style="margin-top:12px"><h2>Eventos de ${esc(fmtMonthBR(ym))}</h2>
-      ${inMonth.length ? inMonth.map((e) => eventRow(e)).join('') : '<p class="empty">Nenhum evento do calendário neste mês.</p>'}</div>`;
+    ${fold(`Eventos de ${esc(fmtMonthBR(ym))}`, inMonth.length ? inMonth.map((e) => eventRow(e)).join('') : '<p class="empty">Nenhum evento do calendário neste mês.</p>', inMonth.length ? String(inMonth.length) : '')}`;
   on(box, 'click', '[data-m]', (el) => { location.hash = `#/faculdade/calendario?m=${el.dataset.m}`; });
 }
 
@@ -84,7 +83,7 @@ function disciplinas(box, { q, rerender }) {
   const ms = edit?.meetings || [];
   const sems = [...new Set(S.calendars.map((c) => c.semester))];
   box.innerHTML = `
-    <form class="card" data-form="course"><h2>${edit ? 'Editar disciplina' : 'Nova disciplina'}</h2>
+    <details class="fold" ${edit ? 'open' : ''}><summary><span>${edit ? 'Editar disciplina' : 'Nova disciplina'}</span></summary><div class="body"><form data-form="course">
       <div class="form">
         <div class="full"><label>Nome</label><input name="name" required maxlength="120" value="${esc(edit?.name || '')}"></div>
         <div><label>Código</label><input name="code" maxlength="20" value="${esc(edit?.code || '')}"></div>
@@ -100,7 +99,7 @@ function disciplinas(box, { q, rerender }) {
         <div><input type="time" name="m${i}e" aria-label="Fim" value="${esc(ms[i]?.end || '')}"></div>
         <div><input name="m${i}r" aria-label="Sala" placeholder="sala" maxlength="30" value="${esc(ms[i]?.room || '')}"></div></div>`).join('')}
       <div class="row" style="margin-top:10px"><button class="primary" type="submit">Salvar</button>${edit ? '<button type="button" data-cancel>Cancelar edição</button>' : ''}</div>
-    </form>
+    </form></div></details>
     <div class="card" style="margin-top:12px"><h2>Disciplinas (${S.courses.length})</h2>
       ${S.courses.length ? S.courses.map((c) => `<div class="log"><b>${esc(c.name)}</b> ${c.code ? `<span class="muted">${esc(c.code)}</span>` : ''} <span class="pill ${STATUS_CLS[c.status]}">${STATUS[c.status]}</span> <span class="pill">${esc(c.semester || '')}</span><br>
         <span class="muted small">${c.professor ? `Prof. ${esc(c.professor)} · ` : ''}${(c.meetings || []).map((m) => `${WEEKDAYS_SHORT[m.weekday]} ${esc(m.start)}–${esc(m.end)}${m.room ? ` (${esc(m.room)})` : ''}`).join(' · ') || 'sem horários'}</span><br>
@@ -128,14 +127,14 @@ function provas(box, { rerender }) {
   const list = [...S.assessments].sort((a, b) => a.date.localeCompare(b.date));
   const cname = (id) => S.courses.find((c) => c.id === id)?.name || '—';
   box.innerHTML = `
-    <form class="card" data-form="as"><h2>Nova prova ou trabalho</h2><div class="form">
+    <details class="fold"><summary><span>Nova prova ou trabalho</span></summary><div class="body"><form data-form="as"><div class="form">
       <div><label>Tipo</label><select name="type"><option value="prova">Prova</option><option value="trabalho">Trabalho</option></select></div>
       <div><label>Disciplina</label><select name="courseId"><option value="">—</option>${S.courses.map((c) => opt(c.id, c.name, '')).join('')}</select></div>
       <div class="full"><label>Título</label><input name="title" required maxlength="120"></div>
       <div><label>Data (prova ou entrega)</label><input type="date" name="date" required></div>
       <div><label>Horário (opcional)</label><input type="time" name="time"></div>
       <div class="full"><label>Observações</label><input name="note" maxlength="200"></div>
-      <div class="full"><button class="primary" type="submit">Adicionar</button></div></div></form>
+      <div class="full"><button class="primary" type="submit">Adicionar</button></div></div></form></div></details>
     <div class="card" style="margin-top:12px"><h2>Agenda</h2>
       ${list.length ? list.map((a) => { const dd = daysBetween(today, a.date); return `<div class="log ${a.done ? 'muted' : ''}"><b>${a.type === 'prova' ? 'Prova' : 'Trabalho'}: ${esc(a.title)}</b> · ${esc(cname(a.courseId))}<br>${a.type === 'prova' ? 'Data' : 'Entrega'}: ${fmtBR(a.date)}${a.time ? ` às ${esc(a.time)}` : ''} ${a.done ? '<span class="pill ok">concluído</span>' : dd < 0 ? '<span class="pill bad">passou</span>' : `<span class="pill ${dd <= 7 ? 'warn' : 'info'}">${dd === 0 ? 'hoje' : `em ${dd} dia(s)`}</span>`}${a.note ? `<br><span class="small muted">${esc(a.note)}</span>` : ''}<br>
         <button class="link" data-done="${esc(a.id)}">${a.done ? 'reabrir' : 'marcar concluído'}</button><button class="link" data-del="${esc(a.id)}">excluir</button></div>`; }).join('') : '<p class="empty">Nada cadastrado.</p>'}</div>`;
@@ -154,13 +153,13 @@ function provas(box, { rerender }) {
 function complementares(box, { rerender }) {
   const total = S.activities.reduce((t, a) => t + Number(a.hours || 0), 0);
   box.innerHTML = `
-    <form class="card" data-form="act"><h2>Nova atividade complementar</h2><div class="form">
+    <details class="fold"><summary><span>Nova atividade complementar</span></summary><div class="body"><form data-form="act"><div class="form">
       <div class="full"><label>Atividade</label><input name="title" required maxlength="120"></div>
       <div><label>Categoria</label><input name="category" maxlength="60" placeholder="ex.: extensão, monitoria, curso"></div>
       <div><label>Carga horária (h)</label><input name="hours" type="number" min="0" step="0.5" required></div>
       <div><label>Data</label><input type="date" name="date"></div>
       <div><label>Observações</label><input name="note" maxlength="200"></div>
-      <div class="full"><button class="primary" type="submit">Adicionar</button></div></div></form>
+      <div class="full"><button class="primary" type="submit">Adicionar</button></div></div></form></div></details>
     <div class="card" style="margin-top:12px"><h2>Registradas — total ${total.toLocaleString('pt-BR')} h</h2>
       ${S.activities.length ? S.activities.sort((a, b) => (b.date || '').localeCompare(a.date || '')).map((a) => `<div class="log"><b>${esc(a.title)}</b> · ${Number(a.hours).toLocaleString('pt-BR')} h ${a.category ? `<span class="pill">${esc(a.category)}</span>` : ''}<br><span class="muted small">${a.date ? fmtBR(a.date) : 'sem data'}${a.note ? ` · ${esc(a.note)}` : ''}</span> <button class="link" data-del="${esc(a.id)}">excluir</button></div>`).join('') : '<p class="empty">Nenhuma atividade.</p>'}
       <p class="note">A carga mínima exigida de atividades complementares depende do projeto pedagógico do curso; não está cadastrada aqui para não inventar números.</p></div>`;
@@ -180,15 +179,15 @@ function matricula(box, { rerender }) {
   const list = [...S.enrollChanges].sort((a, b) => b.date.localeCompare(a.date));
   box.innerHTML = `
     <div class="note"><b>Atenção:</b> cancelar uma <u>disciplina</u> no prazo de cancelamento é diferente de <u>trancar o curso</u>. Aqui você registra só alterações de disciplinas.</div>
-    <form class="card" data-form="chg"><h2>Registrar alteração de matrícula</h2><div class="form">
+    <details class="fold"><summary><span>Registrar alteração de matrícula</span></summary><div class="body"><form data-form="chg"><div class="form">
       <div><label>Tipo</label><select name="type">${Object.entries(CHANGE).map(([k, v]) => opt(k, v, '')).join('')}</select></div>
       <div><label>Data</label><input type="date" name="date" value="${todayStr()}" required></div>
       <div class="full"><label>Disciplina</label><select name="courseId"><option value="">—</option>${S.courses.map((c) => opt(c.id, `${c.name} (${STATUS[c.status]})`, '')).join('')}</select></div>
       <div class="full"><label>Observações</label><input name="note" maxlength="200"></div>
       <div class="full chk"><input type="checkbox" id="upd" name="upd" checked><label for="upd" style="margin:0;color:inherit">Atualizar a situação da disciplina (inclusão → matriculada; cancelamento → cancelada)</label></div>
-      <div class="full"><button class="primary" type="submit">Registrar</button></div></div></form>
+      <div class="full"><button class="primary" type="submit">Registrar</button></div></div></form></div></details>
     <div class="card" style="margin-top:12px"><h2>Histórico</h2>${list.length ? list.map((c) => `<div class="log"><b>${esc(CHANGE[c.type])}</b> · ${fmtBR(c.date)}<br><span class="muted">${esc(S.courses.find((x) => x.id === c.courseId)?.name || '—')}${c.note ? ` · ${esc(c.note)}` : ''}</span></div>`).join('') : '<p class="empty">Nenhuma alteração registrada.</p>'}</div>
-    <div class="card" style="margin-top:12px"><h2>Prazos oficiais</h2>${evs.filter((e) => ['matricula', 'resultado', 'cancelamento', 'ajuste'].includes(e.kind)).sort((a, b) => a.start.localeCompare(b.start)).map(eventRow).join('') || '<p class="empty">Sem prazos cadastrados.</p>'}</div>`;
+    <details class="fold"><summary><span>Prazos oficiais</span></summary><div class="body">${evs.filter((e) => ['matricula', 'resultado', 'cancelamento', 'ajuste'].includes(e.kind)).sort((a, b) => a.start.localeCompare(b.start)).map(eventRow).join('') || '<p class="empty">Sem prazos cadastrados.</p>'}</div></details>`;
   on(box, 'submit', 'form[data-form=chg]', async (el, ev) => {
     ev.preventDefault();
     const f = formData(el);
@@ -218,24 +217,24 @@ function calendarios(box, { rerender }) {
   box.innerHTML = `
     ${S.calendars.map((c) => `<div class="card" style="margin-bottom:12px"><h2>${esc(c.semester)} <span class="pill ${c.verified ? 'ok' : 'warn'}">${c.verified ? 'conferido com a fonte' : 'a conferir com a fonte'}</span></h2>
       <p class="small">${esc(c.institution || '')}<br>${esc(c.resolution)}<br>Fonte: <a href="${esc(/^https?:\/\//.test(c.source) ? c.source : '#')}" target="_blank" rel="noopener noreferrer">${esc(c.source)}</a><br>Ano: ${esc(c.year)} · ${c.events.length} evento(s)${c.versions?.length ? ` · ${c.versions.length} versão(ões) anterior(es) guardada(s)` : ''}</p>
-      ${c.events.map((e) => `<div class="log"><b>${esc(e.title)}</b> <span class="pill">${esc(KIND_LABEL[e.kind] || '')}</span>${e.official === false ? ' <span class="pill warn">manual</span>' : ''}<br>${fmtBR(e.start)}${e.end !== e.start ? ` a ${fmtBR(e.end)}` : ''} ${e.official === false ? `<button class="link" data-evdel="${esc(c.id)}|${esc(e.id)}">remover</button>` : ''}</div>`).join('') || '<p class="muted small">Sem eventos.</p>'}
+      ${fold(`Eventos (${c.events.length})`, c.events.map((e) => `<div class="log"><b>${esc(e.title)}</b> <span class="pill">${esc(KIND_LABEL[e.kind] || '')}</span>${e.official === false ? ' <span class="pill warn">manual</span>' : ''}<br>${fmtBR(e.start)}${e.end !== e.start ? ` a ${fmtBR(e.end)}` : ''} ${e.official === false ? `<button class="link" data-evdel="${esc(c.id)}|${esc(e.id)}">remover</button>` : ''}</div>`).join('') || '<p class="muted small">Sem eventos.</p>')}
       <div class="row" style="margin-top:8px"><button data-verify="${esc(c.id)}">${c.verified ? 'Desmarcar “conferido”' : 'Marcar como conferido'}</button><button class="danger" data-caldel="${esc(c.id)}">Excluir semestre</button></div></div>`).join('')}
-    <div class="card"><h2>Importar / atualizar calendário (JSON)</h2>
+    <details class="fold"><summary><span>Importar / atualizar calendário (JSON)</span></summary><div class="body">
       <p class="small muted">Se o semestre já existir, o calendário é atualizado e a versão anterior fica guardada. Disciplinas, provas e demais registros nunca são apagados. Datas oficiais exigem resolução e fonte.</p>
       <pre class="note small" style="white-space:pre-wrap">${esc(TEMPLATE)}</pre>
-      <form data-form="imp"><label for="json">Cole o JSON</label><textarea id="json" name="json" required spellcheck="false"></textarea><div class="row" style="margin-top:8px"><button class="primary" type="submit">Importar</button><label class="btn" style="margin:0">Ou escolher arquivo<input type="file" accept=".json,application/json" data-file hidden></label></div></form></div>
-    <form class="card" data-form="sem" style="margin-top:12px"><h2>Novo semestre</h2>
+      <form data-form="imp"><label for="json">Cole o JSON</label><textarea id="json" name="json" required spellcheck="false"></textarea><div class="row" style="margin-top:8px"><button class="primary" type="submit">Importar</button><label class="btn" style="margin:0">Ou escolher arquivo<input type="file" accept=".json,application/json" data-file hidden></label></div></form></div></details>
+    <details class="fold"><summary><span>Novo semestre</span></summary><div class="body"><form data-form="sem">
       <p class="small muted">Cria o semestre vazio. Depois importe o calendário oficial (JSON) ou inclua os prazos conforme o calendário publicado.</p><div class="form">
       <div><label>Semestre (ex.: 2027/2)</label><input name="semester" required pattern="\\d{4}/\\d" maxlength="6"></div><div><label>Ano</label><input name="year" type="number" min="2000" max="2100" required></div>
       <div class="full"><label>Resolução / identificação da fonte</label><input name="resolution" required maxlength="200"></div>
       <div class="full"><label>Endereço da fonte</label><input name="source" required maxlength="300" value="https://prograd.ufes.br/calendario"></div>
-      <div class="full"><button class="primary" type="submit">Criar semestre</button></div></div></form>
-    <form class="card" data-form="ev" style="margin-top:12px"><h2>Evento manual (não oficial)</h2>
+      <div class="full"><button class="primary" type="submit">Criar semestre</button></div></div></form></div></details>
+    <details class="fold"><summary><span>Evento manual (não oficial)</span></summary><div class="body"><form data-form="ev">
       <p class="small muted">Para compromissos seus. Aparece marcado como “manual” e nunca como data oficial da UFES.</p><div class="form">
       <div class="full"><label>Semestre</label><select name="cal">${S.calendars.map((c) => opt(c.id, c.semester, '')).join('')}</select></div>
       <div class="full"><label>Título</label><input name="title" required maxlength="120"></div>
       <div><label>Início</label><input type="date" name="start" required></div><div><label>Fim (opcional)</label><input type="date" name="end"></div>
-      <div class="full"><button class="primary" type="submit">Adicionar</button></div></div></form>`;
+      <div class="full"><button class="primary" type="submit">Adicionar</button></div></div></form></div></details>`;
 
   on(box, 'click', '[data-verify]', async (el) => { const c = S.calendars.find((x) => x.id === el.dataset.verify); await save('calendars', { ...c, verified: !c.verified }); rerender(); });
   on(box, 'click', '[data-caldel]', async (el) => { if (confirm('Excluir este semestre e seus eventos? (Disciplinas e provas não são afetadas.)')) { await remove('calendars', el.dataset.caldel); rerender(); } });
