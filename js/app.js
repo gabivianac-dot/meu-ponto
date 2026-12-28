@@ -1,4 +1,6 @@
-import { seedIfEmpty } from './store.js';
+import { seedIfEmpty, S } from './store.js';
+import { workedFromPunch } from './core/day.js';
+import { todayStr, nowMin } from './core/time.js';
 import { applyBars, esc } from './ui.js';
 import * as painel from './views/painel.js';
 import * as ponto from './views/ponto.js';
@@ -72,3 +74,21 @@ boot();
 // atualiza a tela quando o app volta ao primeiro plano (ex.: celular desbloqueado) para o relógio/"agora" ficarem corretos
 // ao voltar para o app (ex.: celular desbloqueado) o Painel recalcula o "agora"
 document.addEventListener('visibilitychange', () => { if (!document.hidden && parseHash().name === 'painel') render(); });
+
+// Cronômetro ao vivo: enquanto há uma entrada aberta (sem saída), mostra o tempo trabalhado hoje correndo
+function startTicker() {
+  const pill = document.getElementById('live');
+  const tick = () => {
+    const w = workedFromPunch(S.punches?.get(todayStr()), nowMin());
+    const on = !!w.open && !w.error;
+    pill.classList.toggle('on', on);
+    document.querySelectorAll('[data-timer]').forEach((el) => { el.hidden = !on; });
+    if (!on) return;
+    const s = w.worked * 60 + new Date().getSeconds();
+    const txt = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+    document.querySelectorAll('[data-live]').forEach((el) => { el.textContent = txt; });
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+startTicker();

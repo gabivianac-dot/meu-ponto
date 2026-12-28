@@ -43,6 +43,7 @@ export async function render(page, { rerender }) {
         <div><span>Horas hoje</span><b>${fmtDur(day.worked)}</b></div>
       </div>
     </section>
+    <section class="card hl timer" data-timer hidden><div class="k small">Trabalhando agora · tempo de hoje</div><div class="t" data-live>00:00:00</div></section>
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
     ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> O ponto fica fechado. Só registre se fez hora extra: <a href="#/ponto?d=${today}&ot=1">registrar hora extra</a></div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}
 
