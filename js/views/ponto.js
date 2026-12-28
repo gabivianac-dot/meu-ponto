@@ -53,7 +53,7 @@ export async function render(page, { q, rerender }) {
       <div class="t">${esc(WEEKDAYS[weekday(date)])}, ${fmtBR(date)}${date === today ? ' <span class="pill ok">hoje</span>' : ''}${overtime ? ' <span class="pill warn">hora extra</span>' : ''}</div>
       <button data-go="${addDays(date, 1)}" aria-label="Próximo dia">›</button>
     </div>
-    ${blocked ? `<div class="card"><h2>Sem expediente</h2><p>${esc(WEEKDAYS[weekday(date)])} não é dia de trabalho na sua escala, então o ponto fica fechado.</p><p class="small muted">Só abra se você realmente fez <b>hora extra</b> neste dia. O registro entra como hora extra.</p><a class="btn" href="${base}&ot=1" style="text-decoration:none">Registrar hora extra</a></div>` : ''}
+    ${blocked ? `<div class="card"><h2>Sem expediente</h2><p>${esc(WEEKDAYS[weekday(date)])} não é dia de trabalho na sua escala, então o ponto fica fechado.</p><p class="small muted">Só abra se você realmente fez <b>hora extra</b> neste dia. O registro entra como hora extra.</p>${date === today ? `<button class="primary big" data-act="quickot">${icon('clock', 24)} Bater ponto · hora extra (${nowHHMM()})</button>` : ''}<a class="btn" href="${base}&ot=1" style="text-decoration:none">Digitar horário de hora extra</a></div>` : ''}
     ${date === today && nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Bater ponto · ${esc(nxt[1])} (${nowHHMM()})</button>` : ''}
     ${date === today && !blocked && !nxt ? '<div class="note">Os 4 registros de hoje já foram feitos e estão fixados.</div>' : ''}
     <div style="margin:12px 0">${dayCardHtml(r)}</div>
@@ -88,6 +88,12 @@ export async function render(page, { q, rerender }) {
   on(page, 'click', '[data-act=delpunch]', async () => {
     if (!confirm('Excluir o registro deste dia? Só use em teste.')) return;
     try { await removePunch(date); toast('Registro excluído'); location.hash = base; rerender(); } catch (e) { toast(e.message, true); }
+  });
+  on(page, 'click', '[data-act=quickot]', async () => {
+    if (!confirm('Hoje não é dia de trabalho. Registrar a entrada como hora extra?')) return;
+    try { await savePunch(date, { in: nowHHMM(), overtime: true }, { source: 'botão' }); } catch (e) { return toast(e.message, true); }
+    toast(`Entrada (hora extra) registrada às ${nowHHMM()}`);
+    location.hash = base; rerender();
   });
   on(page, 'click', '[data-act=now]', (el) => { page.querySelector(`[name=${el.dataset.f}]`).value = nowHHMM(); });
   on(page, 'click', '[data-act=quick]', async () => {
