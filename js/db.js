@@ -23,14 +23,20 @@ let dbp;
 function open() {
   if (dbp) return dbp;
   dbp = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    if (typeof indexedDB === 'undefined' || !indexedDB) return reject(new Error('Este navegador não oferece armazenamento local (IndexedDB).'));
+    let req;
+    try { req = indexedDB.open(DB_NAME, DB_VERSION); } catch (e) { return reject(e); }
+    // Safari/iOS às vezes nunca responde (navegador interno de apps, modo restrito): não fica esperando para sempre
+    const timer = setTimeout(() => reject(new Error('O navegador não respondeu ao abrir o armazenamento (tempo esgotado).')), 8000);
     req.onupgradeneeded = () => {
       const db = req.result;
       for (const [name, keyPath] of Object.entries(STORES)) if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => { clearTimeout(timer); req.result.onversionchange = () => req.result.close(); resolve(req.result); };
+    req.onerror = () => { clearTimeout(timer); reject(req.error || new Error('Falha ao abrir o armazenamento.')); };
+    req.onblocked = () => { clearTimeout(timer); reject(new Error('O armazenamento está bloqueado por outra aba do app. Feche as outras abas e tente de novo.')); };
   });
+  dbp.catch(() => { dbp = null; }); // permite tentar de novo
   return dbp;
 }
 

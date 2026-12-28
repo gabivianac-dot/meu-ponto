@@ -60,7 +60,12 @@ async function boot() {
     await render();
   } catch (e) {
     console.error(e);
-    root.innerHTML = `<div class="card"><h2>Não foi possível abrir o banco de dados</h2><p>${esc(e.message)}</p><p class="muted">Navegação privada pode bloquear o armazenamento local.</p></div>`;
+    root.innerHTML = `<div class="card"><h2>Não foi possível abrir o banco de dados</h2>
+      <p><b>${esc(e?.name || 'Erro')}:</b> ${esc(e?.message || String(e))}</p>
+      <p class="small muted">O que costuma resolver:</p>
+      <ul class="small muted"><li><b>Abra pelo Safari.</b> Links dentro do WhatsApp, Instagram, Pinterest ou Google abrem num navegador interno que bloqueia o armazenamento.</li><li>Saia da navegação privada.</li><li>Verifique se o Modo de Bloqueio (Lockdown) está desligado para este site.</li><li>Libere espaço no iPhone.</li></ul>
+      <button class="primary" id="retry">Tentar de novo</button></div>`;
+    document.getElementById('retry')?.addEventListener('click', () => location.reload());
   }
 }
 boot();

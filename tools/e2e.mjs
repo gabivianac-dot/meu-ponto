@@ -173,6 +173,14 @@ try {
   const wid = await ev('document.documentElement.scrollWidth <= window.innerWidth');
   check('Sem rolagem horizontal no celular (390px)', wid);
   check('Sem erros de JavaScript no console', errors.length === 0, errors.join(' | '));
+
+  // Navegador sem armazenamento (ex.: navegador interno de apps): mostra erro claro com o que fazer
+  const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window, 'indexedDB', { get() { return undefined; }, configurable: true });" });
+  await send('Page.navigate', { url: BASE + '/?semdb=1#/painel' });
+  for (let i = 0; i < 20 && !/Não foi possível/.test(await text().catch(() => '')); i++) await sleep(250);
+  t = await text();
+  check('Sem IndexedDB: erro claro, orientação para abrir no Safari e botão de tentar de novo', /Não foi possível abrir o banco de dados/.test(t) && /Safari/.test(t) && /Tentar de novo/.test(t) && /IndexedDB/.test(t), t.slice(0, 200));
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: inj.result.identifier });
 } catch (e) {
   console.log('ERRO NO TESTE:', e.message); fails++;
 } finally {
