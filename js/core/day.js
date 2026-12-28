@@ -68,8 +68,8 @@ export function workedFromPunch(p, nowMinute = null) {
     if (v.lunchIn != null && v.out != null) worked += v.out - v.lunchIn;
     if (v.lunchOut != null && v.lunchIn != null) breakMin = v.lunchIn - v.lunchOut;
     if (nowMinute != null) {
-      if (v.in != null && v.lunchOut == null && v.out == null && nowMinute > v.in) { worked += nowMinute - v.in; open = true; }
-      else if (v.lunchIn != null && v.out == null && nowMinute > v.lunchIn) { worked += nowMinute - v.lunchIn; open = true; }
+      if (v.in != null && v.lunchOut == null && v.out == null && nowMinute >= v.in) { worked += nowMinute - v.in; open = true; }
+      else if (v.lunchIn != null && v.out == null && nowMinute >= v.lunchIn) { worked += nowMinute - v.lunchIn; open = true; }
     }
   }
   const complete = v.out != null;

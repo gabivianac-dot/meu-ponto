@@ -259,3 +259,9 @@ test('registro salvo é fixo: alterar horário salvo exige motivo; preencher vaz
   assert.equal(needsReason(salvo, { ...salvo, in: '07:10' }), true);
   assert.equal(needsReason(salvo, { ...salvo, lunchOut: '' }), true); // apagar horário salvo também conta
 });
+
+test('ponto aberto já no minuto da entrada (cronômetro aparece na hora)', () => {
+  const r = workedFromPunch({ in: '10:05' }, 10 * 60 + 5);
+  assert.equal(r.open, true);
+  assert.equal(r.worked, 0);
+});
