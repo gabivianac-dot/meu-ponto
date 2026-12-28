@@ -1,6 +1,7 @@
 import { icon } from '../icons.js';
 
 const ITEMS = [
+  ['tutorial', 'bell', 'Como usar', 'Tutorial passo a passo'],
   ['integracao', 'briefcase', 'Trabalho × Aulas', 'Escalas, conflitos e disponibilidade'],
   ['simulador', 'calc', 'Simulador', 'Quanto ganho trabalhando X horas'],
   ['ajustes', 'sliders', 'Ajustes e backup', 'Valor da hora extra, backup e privacidade'],

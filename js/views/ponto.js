@@ -1,4 +1,4 @@
-import { S, ctx, savePunch } from '../store.js';
+import { S, ctx, savePunch, removePunch } from '../store.js';
 import { esc, money, toast, on, formData, cls } from '../ui.js';
 import { icon } from '../icons.js';
 import { todayStr, nowHHMM, addDays, fmtBR, WEEKDAYS, weekday, fmtDur, isValidDate } from '../core/time.js';
@@ -57,6 +57,7 @@ export async function render(page, { q, rerender }) {
     ${date === today && nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : ''}
     ${date === today && !blocked && !nxt ? '<div class="note">Os 4 registros de hoje já foram feitos e estão fixados.</div>' : ''}
     <div style="margin:12px 0">${dayCardHtml(r)}</div>
+    ${S.settings.testMode && punch ? '<button class="danger" data-act="delpunch" style="margin-bottom:12px">Excluir registro deste dia (modo teste)</button>' : ''}
     ${blocked ? '' : `<form class="card" data-form="punch">
       <h2>${editing ? 'Corrigir registro' : punch ? `${icon('lock', 20)} Registro salvo e fixado` : 'Registrar manualmente'}</h2>
       <p class="muted small">${editing ? 'Informe o motivo. O horário anterior fica guardado no histórico.' : punch ? 'Horários salvos não mudam sozinhos. Para alterar um deles, toque em “Corrigir registro”.' : 'Se esqueceu de bater na hora, digite o horário que realmente foi registrado no ponto da empresa.'}</p>
@@ -84,6 +85,10 @@ export async function render(page, { q, rerender }) {
 
   const go = (d) => { location.hash = `#/ponto?d=${d}`; };
   on(page, 'click', '[data-go]', (el) => go(el.dataset.go));
+  on(page, 'click', '[data-act=delpunch]', async () => {
+    if (!confirm('Excluir o registro deste dia? Só use em teste.')) return;
+    try { await removePunch(date); toast('Registro excluído'); location.hash = base; rerender(); } catch (e) { toast(e.message, true); }
+  });
   on(page, 'click', '[data-act=now]', (el) => { page.querySelector(`[name=${el.dataset.f}]`).value = nowHHMM(); });
   on(page, 'click', '[data-act=quick]', async () => {
     const cur = S.punches.get(date) || {};

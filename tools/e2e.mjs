@@ -174,6 +174,19 @@ try {
   check('Sem rolagem horizontal no celular (390px)', wid);
   check('Sem erros de JavaScript no console', errors.length === 0, errors.join(' | '));
 
+
+  // Tutorial e modo teste (exclusão de ponto só com o modo ligado)
+  await go('#/tutorial');
+  t = await text();
+  check('Tutorial: tela "Como usar" com os passos', /Como usar/.test(t) && /Bater o ponto do dia/.test(t) && /Instalar no iPhone/.test(t));
+  const S1 = "import(new URL('js/store.js', location.href.split('#')[0]).href)";
+  check('Excluir ponto é recusado com o modo teste desligado', /Modo teste/.test(await ev(`${S1}.then(m => m.removePunch('2027-01-04').then(() => 'apagou', (e) => e.message))`)));
+  await ev(`${S1}.then(m => m.setSetting('testMode', true))`);
+  await go('#/ponto?d=2027-01-04');
+  check('Modo teste ligado: botão de excluir aparece no Ponto', /Excluir registro deste dia/.test(await text()));
+  await ev(`${S1}.then(m => m.removePunch('2027-01-04'))`);
+  check('Registro excluído some do dia', await ev(`${S1}.then(m => !m.S.punches.has('2027-01-04'))`));
+  await ev(`${S1}.then(m => m.setSetting('testMode', false))`);
   // Navegador sem armazenamento (ex.: navegador interno de apps): mostra erro claro com o que fazer
   const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window, 'indexedDB', { get() { return undefined; }, configurable: true });" });
   await send('Page.navigate', { url: BASE + '/?semdb=1#/painel' });

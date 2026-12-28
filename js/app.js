@@ -10,15 +10,16 @@ import * as integracao from './views/integracao.js';
 import * as simulador from './views/simulador.js';
 import * as ajustes from './views/ajustes.js';
 import * as mais from './views/mais.js';
+import * as tutorial from './views/tutorial.js';
 import { icon } from './icons.js';
 
 const ROUTES = [
   ['painel', painel], ['ponto', ponto], ['dinheiro', dinheiro], ['faculdade', faculdade], ['mais', mais],
-  ['integracao', integracao], ['simulador', simulador], ['ajustes', ajustes],
+  ['integracao', integracao], ['simulador', simulador], ['ajustes', ajustes], ['tutorial', tutorial],
 ];
 // barra de abas inferior (máx. 5 itens); integracao/simulador/ajustes ficam sob "Mais"
 const TABS = [['painel', 'Painel', 'home'], ['ponto', 'Ponto', 'clock'], ['dinheiro', 'Dinheiro', 'wallet'], ['faculdade', 'Faculdade', 'cap'], ['mais', 'Mais', 'more']];
-const UNDER_MORE = new Set(['integracao', 'simulador', 'ajustes']);
+const UNDER_MORE = new Set(['integracao', 'simulador', 'ajustes', 'tutorial']);
 const root = document.getElementById('app');
 const tabbar = document.getElementById('tabbar');
 

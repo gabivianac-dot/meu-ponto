@@ -72,6 +72,16 @@ export async function savePunch(date, fields, { reason = '', source = 'manual' }
   await load();
 }
 
+/** Só com o "Modo teste" ligado em Ajustes: apaga o registro do dia (o fato fica no histórico de alterações). */
+export async function removePunch(date) {
+  if (!S.settings.testMode) throw new Error('Exclusão só com o Modo teste ligado (Mais > Ajustes).');
+  const before = S.punches.get(date);
+  if (!before) return;
+  await db.del('punches', date);
+  await db.put('punchLog', { id: db.uid(), date, at: new Date().toISOString(), source: 'modo teste', reason: 'registro excluído (modo teste)', before: { in: before.in, lunchOut: before.lunchOut, lunchIn: before.lunchIn, out: before.out, note: before.note }, after: null });
+  await load();
+}
+
 export const setSetting = async (key, value) => { await db.put('settings', { key, value }); await load(); };
 export const save = async (store, value) => { await db.put(store, value); await load(); };
 export const remove = async (store, key) => { await db.del(store, key); await load(); };
