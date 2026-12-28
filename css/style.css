@@ -294,3 +294,66 @@ details.fold > summary small { background: var(--hi); color: var(--hi-ink); }
 .painel .hero { background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); background-size: 250% 100%; background-position: -100% 0; background-repeat: no-repeat; animation: rise .5s .06s both, shine 1.4s .5s 1 ease-out forwards; }
 .painel .card:active, .painel .hero:active { transform: scale(.985); transition: transform .12s; }
 .tabbar a.on { animation: pop .35s both; }
+
+/* ===== Vidro azul: superfícies translúcidas com desfoque sobre fundo em degradê azul ===== */
+:root {
+  --bg: #dbe9fb; --ink: #0b1b33; --muted: #566a88; --line: rgba(255, 255, 255, .7);
+  --brand: #2563eb; --brand-strong: #1d4ed8; --brand-soft: rgba(37, 99, 235, .14); --brand-text: #1d4ed8;
+  --info: #1d4ed8; --info-bg: rgba(37, 99, 235, .13);
+  --card: rgba(255, 255, 255, .55); --card-2: rgba(255, 255, 255, .45);
+  --glass: rgba(255, 255, 255, .55); --glass-strong: rgba(255, 255, 255, .78); --glass-line: rgba(255, 255, 255, .8);
+  --glass-shadow: 0 10px 34px rgba(30, 64, 140, .16), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --hi: #bcd4ff; --hi-ink: #0a1f4d; --nav: rgba(15, 35, 85, .82);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #07101f; --ink: #eaf1ff; --muted: #9fb2d3; --line: rgba(255, 255, 255, .12);
+    --brand: #6ea0ff; --brand-strong: #8db4ff; --brand-soft: rgba(110, 160, 255, .2); --brand-text: #8db4ff;
+    --info: #8db4ff; --info-bg: rgba(110, 160, 255, .18);
+    --card: rgba(24, 38, 66, .55); --card-2: rgba(255, 255, 255, .06);
+    --glass: rgba(24, 38, 66, .55); --glass-strong: rgba(34, 52, 88, .72); --glass-line: rgba(255, 255, 255, .13);
+    --glass-shadow: 0 10px 34px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .1);
+    --hi: #1f3f86; --hi-ink: #eaf1ff; --nav: rgba(30, 50, 96, .85);
+  }
+}
+body {
+  background:
+    radial-gradient(60vmax 60vmax at 6% -6%, rgba(56, 189, 248, .5), transparent 60%),
+    radial-gradient(55vmax 55vmax at 105% 14%, rgba(59, 99, 246, .42), transparent 58%),
+    radial-gradient(60vmax 60vmax at 45% 112%, rgba(14, 165, 233, .32), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.card, details.fold { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+.card .card, .grid.stats .card, .mini div, .cal .d, .punch .p { background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.cal .d.out { background: transparent; border-color: transparent; }
+.hero, .card.hl { background: linear-gradient(140deg, rgba(20, 70, 190, .92), rgba(56, 150, 250, .75)); color: #fff; border: 1px solid rgba(255, 255, 255, .45); box-shadow: 0 16px 40px rgba(37, 99, 235, .35), inset 0 1px 0 rgba(255, 255, 255, .45); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+.hero .k, .hero .sub, .card.hl .muted, .card.hl .l, .card.hl .small { color: #fff; opacity: .82; }
+.hero .row3 div { background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .25); }
+.painel .hero { background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .4) 50%, transparent 65%), linear-gradient(140deg, rgba(20, 70, 190, .92), rgba(56, 150, 250, .75)); background-size: 250% 100%, 100% 100%; background-position: -100% 0, 0 0; background-repeat: no-repeat; }
+button, .btn { background: var(--glass-strong); border: 1px solid var(--glass-line); color: var(--ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+button.primary { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; border-color: rgba(255, 255, 255, .35); box-shadow: 0 8px 22px rgba(37, 99, 235, .35), inset 0 1px 0 rgba(255, 255, 255, .3); }
+@media (prefers-color-scheme: dark) { button.primary { background: linear-gradient(135deg, #2f63e0, #5b93ff); color: #fff; border-color: rgba(255, 255, 255, .25); } }
+button.danger, button.link, button.link:active { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+button.link, button.link:active { border: 0; color: var(--brand-text); }
+.tabs a { background: var(--glass); border: 1px solid var(--glass-line); color: var(--ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.tabs a.on { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; border-color: rgba(255, 255, 255, .35); }
+input, select, textarea { background: rgba(255, 255, 255, .6); border: 1px solid var(--glass-line); color: var(--ink); }
+@media (prefers-color-scheme: dark) { input, select, textarea { background: rgba(255, 255, 255, .08); } }
+input:focus, select:focus, textarea:focus { background: var(--glass-strong); border-color: var(--brand); }
+input[readonly] { background: transparent; border-style: dashed; }
+.punch .p.next { background: color-mix(in srgb, var(--brand) 16%, var(--glass)); border-color: var(--brand); }
+.cal .d.today { background: var(--brand); color: #fff; }
+.menu .bubble { background: var(--brand-soft); color: var(--brand-text); }
+.bar i { background: var(--brand); }
+details.fold > summary small { background: var(--brand-soft); color: var(--brand-text); }
+.note, .alert { background: var(--glass); border: 1px solid var(--glass-line); }
+.alert { background: var(--info-bg); border-left: 4px solid var(--brand); }
+.tabbar { background: var(--nav); border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 14px 40px rgba(15, 40, 110, .35), inset 0 1px 0 rgba(255, 255, 255, .25); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+.tabbar a { color: #d6e4ff; }
+.tabbar a.on { background: rgba(255, 255, 255, .92); color: #1d4ed8; }
+.live { background: rgba(15, 35, 85, .85); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: #f4f8ff; --glass-strong: #ffffff; --card: #f4f8ff; }
+  @media (prefers-color-scheme: dark) { :root { --glass: #14223d; --glass-strong: #1b2d50; --card: #14223d; } }
+}
