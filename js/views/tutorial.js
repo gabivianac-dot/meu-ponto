@@ -3,12 +3,12 @@ import { fold } from '../ui.js';
 export async function render(page) {
   page.innerHTML = `<h1>Como usar</h1>
     <p class="sub">Passo a passo rápido. Toque em cada item para abrir.</p>
-    ${fold('1. Bater o ponto do dia', `<ol><li>Abra o <b>Painel</b> e toque no botão grande <b>“Registrar agora”</b>. Ele grava a hora atual na ordem: entrada, saída do almoço, retorno, saída final.</li>
+    ${fold('1. Bater o ponto do dia', `<ol><li>Abra o <b>Painel</b> e toque no botão grande <b>“Bater ponto”</b>. Ele grava a hora atual na ordem: entrada, saída do almoço, retorno, saída final.</li>
       <li>Esqueceu de bater? Vá em <b>Ponto</b>, digite o horário certo no campo e toque em <b>Salvar</b>.</li>
       <li>Depois de salvo, o horário fica <b>fixo</b>. Para mudar, toque em <b>Corrigir registro</b> e escreva o motivo (fica no histórico).</li></ol>`, '', true)}
     ${fold('2. Cronômetro', `<p>Depois da <b>entrada</b> e antes da <b>saída</b>, aparece um cronômetro correndo no Painel e uma bolinha verde no canto de cima, em todas as telas. No almoço ele some e volta no retorno.</p>
       <p class="small muted">O iPhone congela o app com a tela bloqueada, mas ao voltar o tempo aparece certo, porque é calculado pelos horários registrados.</p>`)}
-    ${fold('3. Sábado, domingo e hora extra', `<p>Nos dias sem expediente o ponto fica <b>fechado</b>. Se você trabalhou, toque em <b>“registrar hora extra”</b>. Todas as horas desse dia contam como extra, pelo percentual definido em <b>Mais → Ajustes</b> (100% se não houver adicional).</p>`)}
+    ${fold('3. Sábado, domingo e hora extra', `<p>Nos dias sem expediente o ponto fica <b>fechado</b>. Se você trabalhou, toque em <b>“Bater ponto · hora extra”</b> no Painel. Todas as horas desse dia contam como extra, pelo percentual definido em <b>Mais → Ajustes</b> (100% se não houver adicional).</p>`)}
     ${fold('4. Ver quanto ganhei', `<p>Em <b>Dinheiro</b> você escolhe Dia, Semana, Mês ou Histórico.</p>
       <ul><li><b>Produzido</b> = valor das horas registradas. Não é pagamento.</li><li>No Mês: registre o pagamento recebido para comparar com o que deveria receber.</li><li>Adicionais, descontos e o cálculo ficam nas seções recolhidas: toque para abrir.</li></ul>`)}
     ${fold('5. Valor da hora', `<p>Em <b>Dinheiro → Histórico → Valor da hora</b> você muda o valor e informa a partir de que data ele vale. Os dias antigos continuam com o valor antigo.</p>`)}

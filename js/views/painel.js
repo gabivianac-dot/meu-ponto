@@ -47,7 +47,7 @@ export async function render(page, { rerender }) {
     ${S.punches.size === 0 ? '<div class="note"><b>Primeira vez aqui?</b> <a href="#/tutorial">Veja o tutorial rápido</a>.</div>' : ''}
     <section class="card hl timer" data-timer hidden><div class="k small">Trabalhando agora · tempo de hoje</div><div class="t" data-live>00:00:00</div></section>
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
-    ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> O ponto fica fechado. Só registre se fez hora extra: <a href="#/ponto?d=${today}&ot=1">registrar hora extra</a></div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}
+    ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Bater ponto · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<button class="primary big" data-act="quickot">${icon('clock', 24)} Bater ponto · hora extra (${nowHHMM()})</button><div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> Bater o ponto agora registra a entrada como <b>hora extra</b>.</div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}
 
     <div class="grid two" style="margin-top:14px">
       <section class="card"><h2>${icon('clock', 20)} Meu ponto</h2><div class="mini"><div><span>Trabalhadas</span><b>${fmtDur(day.worked)}</b></div><div><span>Prevista</span><b>${fmtDur(day.expected)}</b></div><div><span>Diferença</span><b class="${cls(day.diff)}">${day.expected === 0 && day.worked === 0 ? '—' : fmtDur(day.diff, true)}</b></div></div>
@@ -77,6 +77,12 @@ export async function render(page, { rerender }) {
       <tr><td>Ajuste de matrícula</td><td>${esc(when(aj))}</td></tr>
       <tr><td>Disponibilidade de trabalho quando as aulas voltarem</td><td>${avail && avail.hasClasses ? `${fmtDur(avail.avail.possible)} de ${fmtDur(avail.avail.planned)} por semana (${avail.conflicts.length} conflito(s)) · <a href="#/integracao">detalhes</a>` : 'cadastre disciplinas e horários para calcular · <a href="#/faculdade/disciplinas">cadastrar</a>'}</td></tr></table></section>`;
 
+  on(page, 'click', '[data-act=quickot]', async () => {
+    if (!confirm('Hoje não é dia de trabalho. Registrar a entrada como hora extra?')) return;
+    await savePunch(today, { in: nowHHMM(), overtime: true }, { source: 'botão' });
+    toast(`Entrada (hora extra) registrada às ${nowHHMM()}`);
+    rerender();
+  });
   on(page, 'click', '[data-act=quick]', async () => {
     const n = nextField(S.punches.get(today));
     if (!n) return;

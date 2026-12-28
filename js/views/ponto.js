@@ -54,7 +54,7 @@ export async function render(page, { q, rerender }) {
       <button data-go="${addDays(date, 1)}" aria-label="Próximo dia">›</button>
     </div>
     ${blocked ? `<div class="card"><h2>Sem expediente</h2><p>${esc(WEEKDAYS[weekday(date)])} não é dia de trabalho na sua escala, então o ponto fica fechado.</p><p class="small muted">Só abra se você realmente fez <b>hora extra</b> neste dia. O registro entra como hora extra.</p><a class="btn" href="${base}&ot=1" style="text-decoration:none">Registrar hora extra</a></div>` : ''}
-    ${date === today && nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Registrar agora · ${esc(nxt[1])} (${nowHHMM()})</button>` : ''}
+    ${date === today && nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Bater ponto · ${esc(nxt[1])} (${nowHHMM()})</button>` : ''}
     ${date === today && !blocked && !nxt ? '<div class="note">Os 4 registros de hoje já foram feitos e estão fixados.</div>' : ''}
     <div style="margin:12px 0">${dayCardHtml(r)}</div>
     ${S.settings.testMode && punch ? '<button class="danger" data-act="delpunch" style="margin-bottom:12px">Excluir registro deste dia (modo teste)</button>' : ''}
