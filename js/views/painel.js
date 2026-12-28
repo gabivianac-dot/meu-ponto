@@ -12,6 +12,7 @@ import { transitionAlert, availabilitySummary } from './integracao.js';
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export async function render(page, { rerender }) {
+  page.classList.add('painel');
   const today = todayStr();
   const c = ctx();
   const day = dayResult(today);
