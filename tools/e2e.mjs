@@ -135,7 +135,10 @@ try {
   await go('#/simulador');
   await ev(`(()=>{const i=document.querySelector('#hpd');i.value='6';i.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   t = await text();
-  check('Simulador: 6h/dia × dias × valor hora', /R\$/.test(t) && /Precisa de|informe a meta/.test(t));
+  check('Simulador: 6h/dia mostra R$ 71,52 por dia no resultado principal', /R\$ 71,52 por dia/.test(t), t.slice(0, 200));
+  await ev("document.querySelectorAll('details').forEach(d => { d.open = true; })");
+  await ev("(()=>{const i=document.querySelector('#goal');i.value='2000';i.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  check('Simulador: meta de R$ 2.000 exige 167h48 no mês', /167h48/.test(await text()));
 
   // Exportação Excel (gera sem erro)
   await go('#/dinheiro/historico');
