@@ -1,5 +1,5 @@
 // Service worker: funciona offline com cache dos arquivos do app. Não há requisições de dados do usuário.
-const CACHE = 'meu-ponto-v14';
+const CACHE = 'meu-ponto-v15';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/ui.js', './js/icons.js', './js/db.js', './js/store.js',

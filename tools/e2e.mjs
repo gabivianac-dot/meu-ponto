@@ -187,6 +187,14 @@ try {
   await ev(`${S1}.then(m => m.removePunch('2027-01-04'))`);
   check('Registro excluído some do dia', await ev(`${S1}.then(m => !m.S.punches.has('2027-01-04'))`));
   await ev(`${S1}.then(m => m.setSetting('testMode', false))`);
+
+  // Banco de horas: saldo informado aparece no Painel e no formulário de Ajustes
+  await ev(`${S1}.then(m => m.setSetting('bank', { minutes: 7030, asOf: '2026-12-27', source: 'teste' }))`);
+  await go('#/painel');
+  check('Painel mostra o banco de horas com o saldo informado', /Banco de horas/.test(await text()) && /117h10/.test(await text()), (await text()).slice(0, 300));
+  await go('#/ajustes');
+  check('Ajustes mostra o saldo preenchido como +117:10', await ev("document.querySelector('#bk-v')?.value === '+117:10'"));
+  await ev(`${S1}.then(m => m.setSetting('bank', null))`);
   // Navegador sem armazenamento (ex.: navegador interno de apps): mostra erro claro com o que fazer
   const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window, 'indexedDB', { get() { return undefined; }, configurable: true });" });
   await send('Page.navigate', { url: BASE + '/?semdb=1#/painel' });

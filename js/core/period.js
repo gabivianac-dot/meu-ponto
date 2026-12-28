@@ -88,3 +88,22 @@ export function monthReport(ym, ctx, adjustments = [], payments = []) {
 
 /** Variação percentual entre dois valores; null se base zero. */
 export const pctChange = (cur, prev) => (prev ? ((cur - prev) / prev) * 100 : null);
+
+/** Lê um saldo no formato "117:10", "+117:10" ou "-3:30" e devolve minutos com sinal (ou null se inválido). */
+export function parseBankInput(str) {
+  const m = /^\s*([+-]?)(\d{1,4}):([0-5]\d)\s*$/.exec(String(str || ''));
+  if (!m) return null;
+  const min = Number(m[2]) * 60 + Number(m[3]);
+  return m[1] === '-' ? -min : min;
+}
+
+/**
+ * Banco de horas = saldo informado pelo usuário (da empresa) + diferença dos dias com ponto registrado
+ * depois da data do saldo. Dias sem ponto (feriado, folga, falta) não entram: o app não presume nada.
+ */
+export function bankBalance(bank, days) {
+  if (!bank || !Number.isFinite(bank.minutes) || !bank.asOf) return null;
+  const after = days.filter((d) => d.date > bank.asOf && d.hasPunch && !d.error);
+  const delta = after.reduce((s, d) => s + d.diff, 0);
+  return { initial: bank.minutes, delta, total: bank.minutes + delta, daysCounted: after.length, asOf: bank.asOf };
+}

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toMin, fmtDur, addDays, weekStart, weekday, monthRange, addMonths, isValidDate, daysBetween } from '../js/core/time.js';
 import { rateAt, centsForMinutes, fmtMoney, parseMoney } from '../js/core/money.js';
+import { parseBankInput, bankBalance } from '../js/core/period.js';
 import { calcDay, workedFromPunch, scheduleFor, expectedMinutes, isWorkday, needsReason } from '../js/core/day.js';
 import { weekReport, monthReport, buildDays } from '../js/core/period.js';
 import { UFES_2027_1, alertsFor, phaseAt, validateCalendar, nextOfKind } from '../js/core/academic.js';
@@ -264,4 +265,19 @@ test('ponto aberto já no minuto da entrada (cronômetro aparece na hora)', () =
   const r = workedFromPunch({ in: '10:05' }, 10 * 60 + 5);
   assert.equal(r.open, true);
   assert.equal(r.worked, 0);
+});
+
+test('banco de horas: lê saldo e soma só dias com ponto após a data', () => {
+  assert.equal(parseBankInput('+117:10'), 117 * 60 + 10);
+  assert.equal(parseBankInput('-3:30'), -210);
+  assert.equal(parseBankInput('117,10'), null);
+  const days = [
+    { date: '2026-12-27', hasPunch: true, diff: 999 },   // no dia do saldo: não entra
+    { date: '2026-12-28', hasPunch: true, diff: 30 },
+    { date: '2026-12-29', hasPunch: false, diff: -480 }, // sem ponto: não entra
+    { date: '2026-12-30', hasPunch: true, diff: -10 },
+  ];
+  const b = bankBalance({ minutes: 7030, asOf: '2026-12-27' }, days);
+  assert.equal(b.delta, 20); assert.equal(b.total, 7050); assert.equal(b.daysCounted, 2);
+  assert.equal(bankBalance(null, days), null);
 });

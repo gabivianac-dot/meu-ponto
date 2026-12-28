@@ -21,6 +21,7 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 
 - **Telas enxutas**: na frente só o número/lista principal; o detalhe fica em seções recolhidas (`<details class="fold">`, helper `fold()` em `js/ui.js`): cálculo do mês, pagamentos, adicionais/descontos, comparativos, formulários de cadastro, fechamentos.
 - **Modo teste** (Ajustes, desligado por padrão): libera `removePunch` e o botão "Excluir registro deste dia" no Ponto; a exclusão fica no histórico. Com o modo desligado, registros salvos são fixos.
+- **Banco de horas**: saldo inicial informado em Ajustes (setting `bank`: minutos com sinal + data). Total = saldo + diferença (trabalhado − previsto) dos dias COM ponto depois da data; dias sem ponto não entram. Sem valores embutidos no código (repo público).
 - **Tutorial**: tela `#/tutorial` (Mais → Como usar); aviso no Painel na primeira vez.
 - **Navegação**: barra de abas inferior (Painel · Ponto · Dinheiro · Faculdade · Mais); “Mais” abre Trabalho × Aulas, Simulador e Ajustes. Visual estilo iOS, claro/escuro automático, ícones SVG (`js/icons.js`).
 - **Painel** — 4 áreas (Meu ponto, Meu dinheiro, Minha faculdade, Próximos eventos), botão “Registrar agora”, contagem para os fechamentos semanal/mensal e “Respostas rápidas” (início das aulas, matrícula, prazo de cancelamento, disponibilidade).

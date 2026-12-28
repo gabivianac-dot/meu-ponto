@@ -1,7 +1,8 @@
 import { S, setSetting, load } from '../store.js';
 import * as db from '../db.js';
 import { esc, toast, on, formData, download } from '../ui.js';
-import { todayStr } from '../core/time.js';
+import { todayStr, fmtBR, fmtDur } from '../core/time.js';
+import { parseBankInput } from '../core/period.js';
 
 export async function render(page, { rerender }) {
   const st = S.settings.student || {};
@@ -14,6 +15,11 @@ export async function render(page, { rerender }) {
       <div class="full"><label>Universidade</label><input name="university" maxlength="120" value="${esc(st.university || '')}"></div>
       <div><label>Curso</label><input name="course" maxlength="80" value="${esc(st.course || '')}"></div><div><label>Modalidade</label><input name="mode" maxlength="40" value="${esc(st.mode || '')}"></div>
       <div class="full"><button class="primary" type="submit">Salvar</button></div></div></form>
+    <form class="card" data-form="bank" style="margin-top:12px"><h2>Banco de horas</h2>
+      <p class="small muted">Informe o saldo que aparece no sistema da empresa (ex.: <b>+117:10</b>) e a data em que você o viu. O app soma a partir daí a diferença dos dias com ponto registrado. Dias sem ponto (feriado, folga, falta) não entram.</p>
+      <div class="form"><div><label for="bk-v">Saldo (horas:minutos)</label><input id="bk-v" name="val" inputmode="text" placeholder="+117:10" value="${S.settings.bank ? esc((S.settings.bank.minutes < 0 ? '-' : '+') + fmtDur(Math.abs(S.settings.bank.minutes)).replace('h', ':')) : ''}"></div>
+      <div><label for="bk-d">Visto em</label><input id="bk-d" type="date" name="asOf" value="${S.settings.bank?.asOf || todayStr()}"></div>
+      <div class="full row"><button class="primary" type="submit">Salvar saldo</button>${S.settings.bank ? '<button type="button" class="danger" data-act="bankclear">Remover</button>' : ''}</div></div></form>
     <form class="card" data-form="ot" style="margin-top:12px"><h2>Horas extras</h2>
       <p class="small muted">Quanto vale cada hora além da jornada prevista, em % da hora normal. Deixe <b>100</b> se não houver adicional previsto no seu contrato. Nada é presumido.</p>
       <label>Valor da hora extra (% da hora normal)</label><input name="pct" type="number" min="100" max="300" step="1" value="${ot}"><button class="primary" type="submit" style="margin-top:8px">Salvar</button></form>
@@ -26,6 +32,14 @@ export async function render(page, { rerender }) {
     <div class="card" style="margin-top:12px"><h2>Zona de risco</h2><p class="small muted">Apaga todos os dados deste aparelho. Baixe um backup antes.</p><button class="danger" data-act="wipe">Apagar tudo</button></div>`;
 
   on(page, 'submit', 'form[data-form=student]', async (el, ev) => { ev.preventDefault(); const f = formData(el); await setSetting('student', { name: f.name.trim(), university: f.university.trim(), course: f.course.trim(), mode: f.mode.trim() }); toast('Salvo'); });
+  on(page, 'submit', 'form[data-form=bank]', async (el, ev) => {
+    ev.preventDefault();
+    const f = formData(el); const minutes = parseBankInput(f.val);
+    if (minutes == null) return toast('Use o formato horas:minutos, por exemplo +117:10.', true);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.asOf)) return toast('Informe a data em que viu o saldo.', true);
+    await setSetting('bank', { minutes, asOf: f.asOf, source: 'informado pelo usuário' }); toast('Saldo salvo'); rerender();
+  });
+  on(page, 'click', '[data-act=bankclear]', async () => { await setSetting('bank', null); toast('Saldo removido'); rerender(); });
   on(page, 'submit', 'form[data-form=ot]', async (el, ev) => {
     ev.preventDefault();
     const v = Number(formData(el).pct);
