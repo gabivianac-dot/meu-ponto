@@ -152,7 +152,7 @@ try {
 
   // Fim de semana: ponto fechado; só abre como hora extra
   await go('#/ponto?d=2027-01-09');
-  check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=punch]')") && /Registrar hora extra/.test(await text()));
+  check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=punch]')") && /Bater ponto · hora extra|Digitar horário de hora extra/.test(await text()));
   const sab = await ev("import(new URL('js/store.js', location.href.split('#')[0]).href).then(m => m.savePunch('2027-01-09', { in: '08:00', out: '12:00' }, {}).then(() => 'gravou', (e) => e.message))");
   check('Store recusa registrar no sábado sem marcar hora extra', /hora extra/.test(sab), sab);
   await go('#/ponto?d=2027-01-09&ot=1');
