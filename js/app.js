@@ -90,5 +90,6 @@ function startTicker() {
   };
   tick();
   setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", tick); // ao voltar do segundo plano, acerta na hora
 }
 startTicker();
