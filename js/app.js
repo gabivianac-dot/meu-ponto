@@ -45,6 +45,7 @@ export async function render() {
     await view.render(body, { sub, q, rerender: render, name });
     page.appendChild(body);
     applyBars(page);
+    document.getElementById('tmode').hidden = !S.settings.testMode;
   } catch (e) {
     console.error(e);
     page.innerHTML = `<div class="card"><h2>Algo deu errado</h2><p>${esc(e.message)}</p></div>`;

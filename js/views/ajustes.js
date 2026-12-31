@@ -28,7 +28,8 @@ export async function render(page, { rerender }) {
       <p class="small muted">Armazenamento persistente: ${persisted == null ? 'não informado pelo navegador' : persisted ? 'ativo' : 'não garantido (instale o app na tela de início)'} · ${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
       <div class="row"><button class="primary" data-act="backup">Baixar backup (JSON)</button><label class="btn" style="margin:0">Restaurar backup<input type="file" accept=".json,application/json" data-restore hidden></label></div></div>
     <div class="card" style="margin-top:12px"><h2>Modo teste</h2><p class="small muted">Enquanto você só está testando o app: libera o botão <b>“Excluir registro deste dia”</b> na tela do Ponto. Desligue quando for usar de verdade, para os registros ficarem fixos.</p>
-      <label class="chk"><input type="checkbox" data-testmode ${S.settings.testMode ? 'checked' : ''}> Modo teste ligado</label></div>
+      <button type="button" class="switch${S.settings.testMode ? ' on' : ''}" role="switch" aria-checked="${S.settings.testMode ? 'true' : 'false'}" data-testmode><span class="knob"></span><span class="lbl">${S.settings.testMode ? 'LIGADO' : 'DESLIGADO'}</span></button>
+      <p class="small ${S.settings.testMode ? 'neg' : 'muted'}" style="margin:8px 0 0">${S.settings.testMode ? '<b>Atenção:</b> o modo teste está ligado. Dá para excluir o registro de um dia inteiro.' : 'Desligado: os registros do dia não podem ser excluídos por inteiro.'}</p></div>
     <div class="card" style="margin-top:12px"><h2>Zona de risco</h2><p class="small muted">Apaga todos os dados deste aparelho. Baixe um backup antes.</p><button class="danger" data-act="wipe">Apagar tudo</button></div>`;
 
   on(page, 'submit', 'form[data-form=student]', async (el, ev) => { ev.preventDefault(); const f = formData(el); await setSetting('student', { name: f.name.trim(), university: f.university.trim(), course: f.course.trim(), mode: f.mode.trim() }); toast('Salvo'); });
@@ -46,7 +47,7 @@ export async function render(page, { rerender }) {
     if (!(v >= 100 && v <= 300)) return toast('Informe um percentual entre 100 e 300.', true);
     await setSetting('overtimePct', v); toast('Salvo');
   });
-  on(page, 'change', '[data-testmode]', async (el) => { await setSetting('testMode', el.checked); toast(el.checked ? 'Modo teste ligado: dá para excluir registros do Ponto' : 'Modo teste desligado: registros ficam fixos'); });
+  on(page, 'click', '[data-testmode]', async () => { const on = !S.settings.testMode; await setSetting('testMode', on); toast(on ? 'Modo teste LIGADO: dá para excluir o dia inteiro' : 'Modo teste DESLIGADO: registros protegidos'); rerender(); });
   on(page, 'click', '[data-act=backup]', async () => { download(`meu-ponto-backup-${todayStr()}.json`, JSON.stringify(await db.exportAll(), null, 2), 'application/json'); toast('Backup baixado'); });
   on(page, 'change', '[data-restore]', async (el) => {
     const file = el.files[0];

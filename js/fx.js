@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 
 const MSG = {
   in: ['Entrada registrada', 'Bom trabalho!'],
+  pause: ['Pausa registrada', 'Descanse um pouco.'],
   lunchOut: ['Saída para o almoço', 'Bom apetite!'],
   lunchIn: ['Retorno registrado', 'Vamos para a segunda parte.'],
   out: ['Saída registrada', 'Até amanhã!'],

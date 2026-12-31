@@ -319,3 +319,48 @@ test('atrasos: só entrada após o horário da escala, em dia de trabalho', asyn
   assert.deepEqual(r.days.map((d) => [d.date, d.min]), [['2027-01-05', 12]]);
   assert.equal(r.total, 12);
 });
+
+// --- registro flexível (marcações) ---
+const M = (...a) => a.map(([t, k]) => ({ t, k }));
+test('marcações: jornada com várias pausas soma só os períodos trabalhados', async () => {
+  const { workedFromPunch } = await import('../js/core/day.js');
+  const marks = M(['07:30', 'in'], ['10:00', 'pause'], ['10:15', 'back'], ['12:00', 'lunch'], ['13:00', 'back'], ['15:00', 'pause'], ['15:20', 'back'], ['16:30', 'out']);
+  const w = workedFromPunch({ marks });
+  assert.equal(w.worked, 150 + 105 + 120 + 70); // 7h25
+  assert.equal(w.breakMin, 15 + 60 + 20);
+  assert.equal(w.complete, true); assert.equal(w.open, false);
+});
+test('marcações: dia em andamento conta até agora; em pausa não conta', async () => {
+  const { workedFromPunch } = await import('../js/core/day.js');
+  const a = workedFromPunch({ marks: M(['07:30', 'in'], ['10:00', 'pause'], ['10:15', 'back']) }, toMin('11:00'));
+  assert.equal(a.worked, 150 + 45); assert.equal(a.open, true);
+  const b = workedFromPunch({ marks: M(['07:30', 'in'], ['10:00', 'pause']) }, toMin('11:00'));
+  assert.equal(b.worked, 150); assert.equal(b.open, false);
+});
+test('marcações: sequências incompatíveis e minuto duplicado são recusados', async () => {
+  const { validateMarks, nextKinds } = await import('../js/core/day.js');
+  assert.ok(validateMarks(M(['07:00', 'in'], ['08:00', 'in'])));        // duas entradas seguidas
+  assert.ok(validateMarks(M(['07:00', 'in'], ['08:00', 'back'])));      // retorno sem pausa
+  assert.ok(validateMarks(M(['07:00', 'pause'])));                      // começa sem entrada
+  assert.ok(validateMarks(M(['07:00', 'in'], ['07:00', 'pause'])));     // duplicado no minuto
+  assert.ok(validateMarks(M(['08:00', 'in'], ['07:00', 'out'])));       // fora de ordem
+  assert.equal(validateMarks(M(['07:00', 'in'], ['12:00', 'out'], ['14:00', 'in'], ['18:00', 'out'])), null); // nova entrada depois de sair
+  assert.deepEqual(nextKinds([]), ['in']);
+  assert.deepEqual(nextKinds(M(['07:00', 'in'])), ['pause', 'lunch', 'out']);
+  assert.deepEqual(nextKinds(M(['07:00', 'in'], ['09:00', 'pause'])), ['back', 'out']);
+  assert.deepEqual(nextKinds(M(['07:00', 'in'], ['09:00', 'out'])), ['in']);
+});
+test('marcações: registro antigo (4 horários) vira marcações e o resultado não muda', async () => {
+  const { marksOf, workedFromPunch, summaryFields } = await import('../js/core/day.js');
+  const old = { in: '07:00', lunchOut: '12:00', lunchIn: '13:00', out: '16:00' };
+  assert.deepEqual(marksOf(old).map((m) => m.k), ['in', 'lunch', 'back', 'out']);
+  assert.equal(workedFromPunch({ marks: marksOf(old) }).worked, workedFromPunch(old).worked);
+  assert.deepEqual(summaryFields(marksOf(old)), old);
+});
+test('marcações: horário fora do previsto não é bloqueado e a saída prevista acompanha o real', async () => {
+  const { workedFromPunch, predictedExit } = await import('../js/core/day.js');
+  const sch = { in: '07:00', lunchOut: '12:00', lunchIn: '13:00', out: '16:00', days: [1, 2, 3, 4, 5], confirmed: true, effectiveFrom: '2000-01-01' };
+  const p = { marks: M(['09:00', 'in'], ['10:00', 'pause'], ['10:30', 'back']) };
+  assert.equal(workedFromPunch(p, toMin('11:00')).worked, 60 + 30);
+  assert.equal(predictedExit(p, sch, '2027-01-05'), toMin('10:30') + (480 - 60) + 60); // falta 7h, mais o almoço ainda não tirado
+});

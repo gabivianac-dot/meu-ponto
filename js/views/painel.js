@@ -1,12 +1,11 @@
-import { S, ctx, savePunch, closingCountdown } from '../store.js';
-import { esc, money, toast, on, cls, barHtml } from '../ui.js';
+import { S, ctx, closingCountdown } from '../store.js';
+import { esc, money, cls, barHtml } from '../ui.js';
 import { icon } from '../icons.js';
 import { todayStr, nowHHMM, minToHHMM, MONTHS, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
 import { weekReport, monthReport, buildDays, bankBalance, projectMonth } from '../core/period.js';
 import { allEvents, alertsFor, nextOfKind } from '../core/academic.js';
-import { scheduleFor, isWorkday, predictedExit } from '../core/day.js';
-import { celebrate } from '../fx.js';
-import { dayResult, nextField } from './ponto.js';
+import { scheduleFor, isWorkday, predictedExit, marksOf } from '../core/day.js';
+import { dayResult, punchButtonsHtml, bindPunchButtons } from './ponto.js';
 import { nextClasses, alertHtml } from './faculdade.js';
 import { transitionAlert, availabilitySummary } from './integracao.js';
 
@@ -21,7 +20,6 @@ export async function render(page, { rerender }) {
   const month = monthReport(monthOf(today), c, S.adjustments, S.payments, S.settings.monthTotals);
   const punch = S.punches.get(today);
   const blocked = !punch && !isWorkday(scheduleFor(S.schedules, today), today); // fim de semana/folga: só como hora extra
-  const nxt = blocked ? null : nextField(punch);
   const now = new Date(), hr = now.getHours();
   const greet = hr < 5 ? 'Boa madrugada' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
   const sch = scheduleFor(S.schedules, today);
@@ -63,11 +61,11 @@ export async function render(page, { rerender }) {
     ${S.settings.monthGoal ? `<div class="home-goal"><div class="jrow"><span>Meta de ${esc(MONTHS[now.getMonth()])} · ${money(month.produced)} de ${money(S.settings.monthGoal)}</span><b>${Math.min(100, Math.round((month.produced / S.settings.monthGoal) * 100))}%</b></div>${barHtml(month.produced, S.settings.monthGoal)}</div>` : ''}
     ${S.punches.size === 0 ? '<div class="note"><b>Primeira vez aqui?</b> <a href="#/tutorial">Veja o tutorial rápido</a>.</div>' : ''}
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
-    ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Bater ponto · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<button class="primary big" data-act="quickot">${icon('clock', 24)} Bater ponto · hora extra (${nowHHMM()})</button><div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> Bater o ponto agora registra a entrada como <b>hora extra</b>.</div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}
+    ${blocked ? `<button class="primary big" data-mark="in" data-ot="1">${icon('clock', 24)} Bater ponto · hora extra (${nowHHMM()})</button><div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> Bater o ponto agora registra a entrada como <b>hora extra</b>.</div>` : punchButtonsHtml(punch)}
 
     <div class="grid two" style="margin-top:14px">
       <section class="card"><h2>${icon('clock', 20)} Meu ponto</h2><div class="mini"><div><span>Trabalhadas</span><b>${fmtDur(day.worked)}</b></div><div><span>Prevista</span><b>${fmtDur(day.expected)}</b></div><div><span>Diferença</span><b class="${cls(day.diff)}">${day.expected === 0 && day.worked === 0 ? '—' : fmtDur(day.diff, true)}</b></div></div>
-        <p class="small muted" style="margin:10px 0 4px">Hoje: ${[punch?.in, punch?.lunchOut, punch?.lunchIn, punch?.out].map((x) => x || '--:--').join(' · ')}</p>
+        <p class="small muted" style="margin:10px 0 4px">Hoje: ${marksOf(punch).map((m) => m.t).join(' · ') || '--:--'}</p>
         <p style="margin:6px 0 0"><b>No mês:</b> ${fmtDur(month.worked)} em ${month.daysWorked} dia(s) · previstas até hoje ${fmtDur(month.expectedToDate)} <span class="${cls(month.diff)}">(${fmtDur(month.diff, true)})</span></p></section>
 
       ${bank ? `<section class="card"><h2>${icon('clock', 20)} Banco de horas</h2><div class="stat" style="padding:0"><div class="v ${cls(bank.total)}">${fmtDur(bank.total, true)}</div><div class="s">saldo fechado até ${fmtBR(bank.asOf)}: ${fmtDur(bank.initial, true)} · desde então: ${fmtDur(bank.delta, true)} em ${bank.daysCounted} dia(s) com ponto</div></div></section>` : ''}
@@ -94,19 +92,5 @@ export async function render(page, { rerender }) {
       <tr><td>Ajuste de matrícula</td><td>${esc(when(aj))}</td></tr>
       <tr><td>Disponibilidade de trabalho quando as aulas voltarem</td><td>${avail && avail.hasClasses ? `${fmtDur(avail.avail.possible)} de ${fmtDur(avail.avail.planned)} por semana (${avail.conflicts.length} conflito(s)) · <a href="#/integracao">detalhes</a>` : 'cadastre disciplinas e horários para calcular · <a href="#/faculdade/disciplinas">cadastrar</a>'}</td></tr></table></section>`;
 
-  on(page, 'click', '[data-act=quickot]', async () => {
-    if (!confirm('Hoje não é dia de trabalho. Registrar a entrada como hora extra?')) return;
-    await savePunch(today, { in: nowHHMM(), overtime: true }, { source: 'botão' });
-    toast(`Entrada (hora extra) registrada às ${nowHHMM()}`);
-    rerender();
-  });
-  on(page, 'click', '[data-act=quick]', async () => {
-    const n = nextField(S.punches.get(today));
-    if (!n) return;
-    const hhmm = nowHHMM();
-    await savePunch(today, { ...(S.punches.get(today) || {}), [n[0]]: hhmm }, { source: 'botão' });
-    const r = dayResult(today);
-    rerender();
-    celebrate(n[0], { time: hhmm, complete: n[0] === 'out' && r.expected > 0 && r.worked >= r.expected });
-  });
+  bindPunchButtons(page, rerender);
 }

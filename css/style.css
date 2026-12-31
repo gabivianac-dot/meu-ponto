@@ -402,3 +402,11 @@ button:active, .btn:active, .tabs a:active { transform: scale(.97); transition: 
 .home-goal { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 20px; padding: 12px 14px; margin-bottom: 14px; }
 .home-goal .jrow { margin: 0 0 8px; color: var(--ink); opacity: 1; font-size: 13px; }
 .home-goal .bar i { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }
+
+/* alavanca do modo teste + selo no cabeçalho */
+.switch { display: inline-flex; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; min-height: 48px; border-radius: 99px; border: 1px solid var(--glass-line); background: var(--glass-strong); color: var(--ink); font-weight: 700; letter-spacing: .04em; }
+.switch .knob { width: 36px; height: 36px; border-radius: 50%; background: #94a3b8; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .2s, background .2s; transform: translateX(0); }
+.switch.on { background: linear-gradient(135deg, #b91c1c, #ef4444); color: #fff; padding: 6px 6px 6px 16px; flex-direction: row-reverse; border-color: rgba(255, 255, 255, .4); }
+.switch.on .knob { background: #fff; }
+.tmode { display: inline-block; margin: 6px 8px 0 0; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 4px 10px; border-radius: 99px; text-decoration: none; box-shadow: 0 4px 12px rgba(220, 38, 38, .4); }
+.tmode[hidden] { display: none; }

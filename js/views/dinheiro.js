@@ -6,6 +6,7 @@ import { weekReport, monthReport, pctChange, parseBankInput, lateReport } from '
 import { parseMoney } from '../core/money.js';
 import { buildXlsx } from '../core/xlsx.js';
 import { dayResult } from './ponto.js';
+import { marksOf, MARK_LABEL } from '../core/day.js';
 
 const TABS = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['historico', 'Histórico']];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -29,7 +30,7 @@ function dia(box, { q }) {
   box.innerHTML = `
     <div class="nav-row"><button data-d="${addDays(date, -1)}" aria-label="Dia anterior">‹</button><div class="t">${WEEKDAYS[weekday(date)]}, ${fmtBR(date)}</div><button data-d="${addDays(date, 1)}" aria-label="Próximo dia">›</button></div>
     ${heroCard('Produzido no dia', money(r.produced), `${fmtDur(r.worked)} trabalhadas · prevista ${fmtDur(r.expected)} · ${diff}${r.extra ? ` · extra ${fmtDur(r.extra)}` : ''}`)}
-    <div class="card"><div class="mini" style="grid-template-columns:repeat(4,1fr)"><div><span>Entrada</span><b>${esc(p?.in || '—')}</b></div><div><span>Almoço</span><b>${esc(p?.lunchOut || '—')}</b></div><div><span>Retorno</span><b>${esc(p?.lunchIn || '—')}</b></div><div><span>Saída</span><b>${esc(p?.out || '—')}</b></div></div>
+    <div class="card">${marksOf(p).length ? marksOf(p).map((m, i) => `<div class="log"><b>${m.k === 'in' && i > 0 ? 'Nova entrada' : MARK_LABEL[m.k]}</b> · ${esc(m.t)}</div>`).join('') : '<p class="muted small" style="margin:0">Sem registros neste dia.</p>'}
       ${p?.note ? `<p class="small muted" style="margin:10px 0 0">${esc(p.note)}</p>` : ''}
       <p style="margin:12px 0 0"><a class="btn" href="#/ponto?d=${date}" style="text-decoration:none">Ver no Ponto</a></p></div>
     ${fold('Últimos 7 dias', `<table>${last7.map((d) => { const x = dayResult(d); return `<tr class="click" data-d="${d}"><td>${WEEKDAYS_SHORT[weekday(d)]} ${fmtBRshort(d)}</td><td>${fmtDur(x.worked)}</td><td class="r">${money(x.produced)}</td></tr>`; }).join('')}</table>`)}`;
@@ -210,8 +211,8 @@ function exportXlsx() {
   const R = (cents) => ({ v: cents / 100, money: true });
   const B = (t) => ({ v: t, bold: true });
   const dates = [...S.punches.keys()].sort();
-  const dias = [[B('Data'), B('Dia'), B('Entrada'), B('Saída almoço'), B('Retorno'), B('Saída'), B('Horas trabalhadas'), B('Previstas'), B('Diferença'), B('R$/hora'), B('Valor produzido'), B('Observações')]];
-  for (const d of dates) { const r = dayResult(d), p = S.punches.get(d); dias.push([fmtBR(d), WEEKDAYS[weekday(d)], p.in, p.lunchOut, p.lunchIn, p.out, fmtDur(r.worked), fmtDur(r.expected), fmtDur(r.diff, true), R(r.rateCents), R(r.produced), p.note || '']); }
+  const dias = [[B('Data'), B('Dia'), B('Entrada'), B('Saída almoço'), B('Retorno'), B('Saída'), B('Horas trabalhadas'), B('Previstas'), B('Diferença'), B('R$/hora'), B('Valor produzido'), B('Todos os registros'), B('Observações')]];
+  for (const d of dates) { const r = dayResult(d), p = S.punches.get(d); dias.push([fmtBR(d), WEEKDAYS[weekday(d)], p.in, p.lunchOut, p.lunchIn, p.out, fmtDur(r.worked), fmtDur(r.expected), fmtDur(r.diff, true), R(r.rateCents), R(r.produced), marksOf(p).map((m) => `${MARK_LABEL[m.k]} ${m.t}`).join(' · '), p.note || '']); }
   const semanas = [[B('Início'), B('Fim'), B('Dias trabalhados'), B('Horas'), B('Previstas'), B('Extras'), B('Valor produzido')]];
   for (const w of [...new Set(dates.map(weekStart))]) { const x = weekReport(w, c); semanas.push([fmtBR(x.from), fmtBR(x.to), x.daysWorked, fmtDur(x.worked), fmtDur(x.expectedTotal), fmtDur(x.extra), R(x.produced)]); }
   const meses = [[B('Mês'), B('Dias'), B('Horas'), B('Previstas'), B('Extras'), B('Produzido'), B('Adicionais'), B('Bruto estimado'), B('Descontos estimados'), B('Líquido estimado'), B('Recebido'), B('Divergência')]];

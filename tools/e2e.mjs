@@ -50,40 +50,57 @@ try {
   check('Resposta rápida: início das aulas', /08\/03\/2027/.test(t));
   check('Cancelamento até 11/03/2027', /até 11\/03\/2027/.test(t));
 
-  // Registra os 4 horários de um dia fixo (2027-01-04, segunda) manualmente
+  // Registro flexível: marcações adicionadas pela tela (tipo + horário)
+  const mark = async (k, t) => { await ev(`(()=>{const f=document.querySelector('form[data-form=addmark]');f.querySelector('[name=k]').value='${k}';f.querySelector('[name=t]').value='${t}';f.requestSubmit();})()`); await sleep(450); };
   await go('#/ponto?d=2027-01-04');
-  await ev(`(()=>{const f=(n,v)=>document.querySelector('[name='+n+']').value=v; f('in','07:00');f('lunchOut','12:00');f('lunchIn','13:00');f('out','16:00');document.querySelector('form[data-form=punch]').requestSubmit();})()`);
-  await sleep(600);
+  for (const [k, t] of [['in', '07:00'], ['lunch', '12:00'], ['back', '13:00'], ['out', '16:00']]) await mark(k, t);
   t = await text();
   check('Dia 07-12/13-16 = 8h00 e R$ 95,36', /8h00/.test(t) && /R\$ 95,36/.test(t), t.slice(0, 400));
+  check('Linha do tempo mostra Entrada, Almoço, Retorno e Saída', /Entrada[\s\S]*Almoço[\s\S]*Retorno[\s\S]*Saída/.test(t));
 
-  // Registro salvo fica fixo (somente leitura); alterar exige motivo
-  await go('#/ponto?d=2027-01-04');
-  check('Registro salvo fica fixado (campos somente leitura)', await ev("document.querySelector('[name=out]').readOnly === true"));
-  const semMotivo = await ev("import(new URL('js/store.js', location.href.split('#')[0]).href).then(m => m.savePunch('2027-01-04', { in: '07:00', lunchOut: '12:00', lunchIn: '13:00', out: '17:30' }, { reason: '' }).then(() => 'gravou', (e) => e.message))");
-  check('Store recusa mudar horário salvo sem motivo', /motivo/.test(semMotivo), semMotivo);
-  check('Não existe botão de excluir registro do ponto', await ev("!document.querySelector('[data-act=del]')"));
-  await go('#/ponto?d=2027-01-04&edit=1');
-  // Correção com motivo gera histórico
-  await ev(`(()=>{document.querySelector('[name=out]').value='17:00';document.querySelector('[name=reason]').value='saí mais tarde';document.querySelector('form[data-form=punch]').requestSubmit();})()`);
-  await sleep(600);
+  // Sequência incompatível e minuto duplicado são recusados
+  await mark('in', '10:00');
+  check('Recusa duas entradas seguidas', /nova entrada|saída antes/.test(await ev('document.getElementById("toast").textContent')), await ev('document.getElementById("toast").textContent'));
+  await mark('pause', '12:00');
+  check('Recusa registro duplicado no mesmo minuto', /Já existe um registro/.test(await ev('document.getElementById("toast").textContent')));
+  await mark('pause', '06:00');
+  check('Recusa pausa antes da entrada', /não cabe/.test(await ev('document.getElementById("toast").textContent')));
+  check('Não existe botão de excluir o dia fora do modo teste', await ev("!document.querySelector('[data-act=delpunch]')"));
+
+  // Edição de uma marcação (saída 16:00 -> 17:00) vai ao histórico; excluir pede confirmação
+  await ev("document.querySelectorAll('[data-edit]')[3].click()"); await sleep(500);
+  await ev(`(()=>{const f=document.querySelector('form[data-form=editmark]');f.querySelector('[name=t]').value='17:00';f.requestSubmit();})()`); await sleep(600);
   t = await text();
-  check('Correção registrada no histórico com motivo', /saí mais tarde/.test(t) && /correção/.test(t));
-  check('Hora extra de 1h00 exibida', /1h00/.test(t));
-  await go('#/ponto?d=2027-01-04&edit=1');
-  await ev(`(()=>{document.querySelector('[name=out]').value='16:00';document.querySelector('[name=reason]').value='voltei ao correto';document.querySelector('form[data-form=punch]').requestSubmit();})()`);
-  await sleep(600);
+  check('Saída editada para 17:00: 9h00 e hora extra de 1h00', /9h00/.test(t) && /1h00/.test(t), t.slice(0, 400));
+  check('Correção registrada no histórico', /correção de registro/.test(t));
+  await ev("window.confirm = () => false; document.querySelectorAll('[data-del]')[3].click()"); await sleep(400);
+  check('Excluir com confirmação recusada não apaga', /17:00/.test(await text()));
+  await ev("document.querySelectorAll('[data-edit]')[3].click()"); await sleep(500);
+  await ev(`(()=>{const f=document.querySelector('form[data-form=editmark]');f.querySelector('[name=t]').value='16:00';f.requestSubmit();})()`); await sleep(600);
+  await ev("window.confirm = () => true; document.querySelectorAll('[data-del]')[3].click()"); await sleep(600);
+  t = await text();
+  check('Excluir a saída (confirmado): dia fica em andamento sem a saída', !/Saída ·/.test(t.replace(/Saída para/g, '')) || /em andamento|incompleto/.test(t), t.slice(0, 500));
+  await mark('out', '16:00');
+  check('Saída recolocada: 8h00 de novo', /8h00/.test(await text()));
 
-  // Validação de ordem inválida
-  await ev(`(()=>{document.querySelector('[name=out]').value='06:00';document.querySelector('form[data-form=punch]').requestSubmit();})()`);
-  await sleep(300);
-  check('Rejeita saída antes da entrada', /ordem crescente/.test(await ev('document.getElementById("toast").textContent')));
+  // Jornada com várias pausas (exemplo do pedido): 7h25 trabalhadas
+  await go('#/ponto?d=2027-01-11');
+  for (const [k, t2] of [['in', '07:30'], ['pause', '10:00'], ['back', '10:15'], ['lunch', '12:00'], ['back', '13:00'], ['pause', '15:00'], ['back', '15:20'], ['out', '16:30']]) await mark(k, t2);
+  t = await text();
+  check('Várias pausas: 7h25 trabalhadas e R$ 88,41', /7h25/.test(t) && /R\$ 88,41/.test(t), t.slice(0, 400));
+  // Horários fora do previsto (turno da noite, nova entrada no mesmo dia)
+  await go('#/ponto?d=2027-01-12');
+  for (const [k, t2] of [['in', '09:00'], ['out', '12:30'], ['in', '19:00'], ['out', '22:00']]) await mark(k, t2);
+  check('Fora do previsto + nova entrada no mesmo dia: 6h30', /6h30/.test(await text()), (await text()).slice(0, 300));
+  // Backup e restauração preservam as marcações
+  const rt = await ev(`(async()=>{const d=await import(new URL('js/db.js', location.href.split('#')[0]).href);const st=await import(new URL('js/store.js', location.href.split('#')[0]).href);const data=JSON.parse(JSON.stringify(await d.exportAll()));await d.importAll(data);await st.load();const p=st.S.punches.get('2027-01-11');return JSON.stringify({n:p.marks.length,k:p.marks.map(m=>m.k).join(','),sum:[p.in,p.lunchOut,p.lunchIn,p.out].join('|')})})()`);
+  check('Backup/restauração preserva as 8 marcações do dia', JSON.parse(rt).n === 8 && JSON.parse(rt).sum === '07:30|10:00|10:15|16:30', rt);
+  await ev("(async()=>{const d=await import(new URL('js/db.js', location.href.split('#')[0]).href);await d.del('punches','2027-01-11');await d.del('punches','2027-01-12');const st=await import(new URL('js/store.js', location.href.split('#')[0]).href);await st.load();})()");
 
   // Semana de 4 a 10/01 com mais 4 dias
   for (const d of ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08']) {
     await go(`#/ponto?d=${d}`);
-    await ev(`(()=>{const f=(n,v)=>document.querySelector('[name='+n+']').value=v; f('in','07:00');f('lunchOut','12:00');f('lunchIn','13:00');f('out','16:00');document.querySelector('form[data-form=punch]').requestSubmit();})()`);
-    await sleep(400);
+    for (const [k, t2] of [['in', '07:00'], ['lunch', '12:00'], ['back', '13:00'], ['out', '16:00']]) await mark(k, t2);
   }
   await go('#/dinheiro/semana?d=2027-01-06');
   t = await text();
@@ -148,16 +165,15 @@ try {
 
   // Backup
   const bk = await ev(`(async()=>{const m=await import(new URL('js/db.js', location.href.split('#')[0]).href);const d=await m.exportAll();return JSON.stringify({p:d.stores.punches.length,l:d.stores.punchLog.length,c:d.stores.calendars.length})})()`);
-  check('Backup contém registros, histórico e calendário', JSON.parse(bk).p === 5 && JSON.parse(bk).l >= 7 && JSON.parse(bk).c === 1, bk);
+  check('Backup contém registros, histórico e calendário', JSON.parse(bk).p === 5 && JSON.parse(bk).l >= 5 && JSON.parse(bk).c === 1, bk);
 
   // Fim de semana: ponto fechado; só abre como hora extra
   await go('#/ponto?d=2027-01-09');
-  check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=punch]')") && /Bater ponto · hora extra|Digitar horário de hora extra/.test(await text()));
+  check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=addmark]')") && /Bater ponto · hora extra|Digitar horário de hora extra/.test(await text()));
   const sab = await ev("import(new URL('js/store.js', location.href.split('#')[0]).href).then(m => m.savePunch('2027-01-09', { in: '08:00', out: '12:00' }, {}).then(() => 'gravou', (e) => e.message))");
   check('Store recusa registrar no sábado sem marcar hora extra', /hora extra/.test(sab), sab);
   await go('#/ponto?d=2027-01-09&ot=1');
-  await ev(`(()=>{const f=(n,v)=>document.querySelector('[name='+n+']').value=v; f('in','08:00');f('out','12:00');document.querySelector('form[data-form=punch]').requestSubmit();})()`);
-  await sleep(600);
+  await mark('in', '08:00'); await mark('out', '12:00');
   t = await text();
   check('Hora extra no sábado: 4h00 tudo excedente a R$ 13,00/h = R$ 52,00', /4h00/.test(t) && /R\$ 52,00/.test(t) && /hora extra/.test(t), t.slice(0, 300));
 
@@ -188,6 +204,14 @@ try {
   check('Registro excluído some do dia', await ev(`${S1}.then(m => !m.S.punches.has('2027-01-04'))`));
   await ev(`${S1}.then(m => m.setSetting('testMode', false))`);
 
+  // Alavanca do modo teste: estado visível (DESLIGADO/LIGADO) e selo no cabeçalho
+  await go('#/ajustes');
+  check('Alavanca do modo teste começa DESLIGADA e sem selo', /DESLIGADO/.test(await text()) && await ev("document.querySelector('[data-testmode]').getAttribute('aria-checked') === 'false' && document.getElementById('tmode').hidden"));
+  await ev("document.querySelector('[data-testmode]').click()"); await sleep(600);
+  check('Alavanca LIGADA: texto, aria-checked e selo MODO TESTE no cabeçalho', /LIGADO/.test(await text()) && await ev("document.querySelector('[data-testmode]').getAttribute('aria-checked') === 'true' && !document.getElementById('tmode').hidden"));
+  await ev("document.querySelector('[data-testmode]').click()"); await sleep(600);
+  check('Alavanca desligada de novo esconde o selo', await ev("document.getElementById('tmode').hidden"));
+
   // Banco de horas: saldo informado aparece no Painel e no formulário de Ajustes
   await ev(`${S1}.then(m => m.setSetting('bank', { minutes: 7030, asOf: '2026-12-27', source: 'teste' }))`);
   await go('#/painel');
@@ -209,6 +233,20 @@ try {
   await go('#/painel');
   check('Painel mostra a barra da meta do mês', /Meta de/.test(await text()));
   await ev(`${S1}.then(m => { m.setSetting('monthGoal', null); return m.setSetting('monthTotals', {}); })`);
+  // Botão de ponto no Painel: horário do aparelho, estado seguinte (dia útil)
+  const wd = await ev('new Date().getDay()');
+  if (wd >= 1 && wd <= 5) {
+    await go('#/painel');
+    check('Painel sem registro oferece "Iniciar trabalho"', /Iniciar trabalho/.test(await text()));
+    await ev("document.querySelector('[data-mark]').click()"); await sleep(700);
+    t = await text();
+    check('Depois de iniciar: oferece pausa, almoço e finalizar; chip Trabalhando', /Registrar pausa/.test(t) && /Finalizar trabalho/.test(t) && /Trabalhando/.test(t), t.slice(0, 400));
+    check('Selo de confirmação aparece', await ev("!!document.querySelector('.fx-banner')"));
+    const hhmm = await ev("(()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})()");
+    const got = await ev(`Promise.all([import(new URL('js/store.js', location.href.split('#')[0]).href), import(new URL('js/core/time.js', location.href.split('#')[0]).href)]).then(([m, t]) => { const p = m.S.punches.get(t.todayStr()); return p.marks.length + '|' + p.marks[0].t; })`);
+    check('Ponto gravou 1 marcação com o horário do aparelho', got.startsWith('1|') && Math.abs(Number(got.slice(2, 4)) * 60 + Number(got.slice(5, 7)) - (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)))) <= 1, got + ' vs ' + hhmm);
+    await ev("(async()=>{const d=await import(new URL('js/db.js', location.href.split('#')[0]).href);const st=await import(new URL('js/store.js', location.href.split('#')[0]).href);const t=await import(new URL('js/core/time.js', location.href.split('#')[0]).href);await d.del('punches',t.todayStr());await st.load();})()");
+  }
   // Navegador sem armazenamento (ex.: navegador interno de apps): mostra erro claro com o que fazer
   const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window, 'indexedDB', { get() { return undefined; }, configurable: true });" });
   await send('Page.navigate', { url: BASE + '/?semdb=1#/painel' });

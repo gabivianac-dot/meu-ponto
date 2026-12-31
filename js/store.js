@@ -1,10 +1,10 @@
 // Estado em memória (espelho do banco) + operações de negócio que gravam e recarregam.
 import * as db from './db.js';
 import { UFES_2027_1 } from './core/academic.js';
-import { todayStr, nowMin, weekStart, addDays, monthOf, addMonths, monthRange } from './core/time.js';
+import { todayStr, nowMin, nowHHMM, toMin, weekStart, addDays, monthOf, addMonths, monthRange } from './core/time.js';
 import { weekReport, monthReport } from './core/period.js';
 import { rateAt } from './core/money.js';
-import { scheduleFor, isWorkday, needsReason } from './core/day.js';
+import { scheduleFor, isWorkday, needsReason, marksOf, validateMarks, summaryFields, nextKinds } from './core/day.js';
 
 export const S = {
   settings: {}, rates: [], schedules: [], punches: new Map(), punchLog: [], payments: [], adjustments: [],
@@ -70,6 +70,49 @@ export async function savePunch(date, fields, { reason = '', source = 'manual' }
   await db.put('punches', next);
   await db.put('punchLog', { id: db.uid(), date, at: next.updatedAt, source, reason, before: pick(before), after: pick(next) });
   await load();
+}
+
+/**
+ * Registro flexível: grava a lista de marcações do dia (qualquer quantidade, ordem cronológica) e
+ * mantém os campos antigos (in/lunchOut/lunchIn/out) como resumo, para a compatibilidade com backup e relatórios.
+ * Lista vazia remove o dia. Toda mudança fica em punchLog.
+ */
+export async function saveMarks(date, marksIn, { source = 'botão', reason = '', overtime } = {}) {
+  const before = S.punches.get(date) || null;
+  const marks = marksIn.map((m) => ({ t: m.t, k: m.k })).sort((a, b) => toMin(a.t) - toMin(b.t));
+  const err = validateMarks(marks);
+  if (err) throw new Error(err);
+  const ot = !!(overtime ?? before?.overtime);
+  if (!before && !ot && !isWorkday(scheduleFor(S.schedules, date), date)) throw new Error('Dia sem expediente: só registre se for hora extra.');
+  const pick = (p) => p && { in: p.in, lunchOut: p.lunchOut, lunchIn: p.lunchIn, out: p.out, note: p.note, marks: marksOf(p) };
+  const at = new Date().toISOString();
+  if (!marks.length) {
+    if (!before) return;
+    await db.del('punches', date);
+    await db.put('punchLog', { id: db.uid(), date, at, source, reason, before: pick(before), after: null });
+  } else {
+    const next = { ...(before || {}), date, overtime: ot, marks, ...summaryFields(marks), note: before?.note ?? '', updatedAt: at };
+    await db.put('punches', next);
+    await db.put('punchLog', { id: db.uid(), date, at, source, reason, before: pick(before), after: pick(next) });
+  }
+  await load();
+}
+
+/** Observação do dia (não altera horários). */
+export async function saveNote(date, note) {
+  const before = S.punches.get(date);
+  if (!before) return;
+  await db.put('punches', { ...before, note, updatedAt: new Date().toISOString() });
+  await load();
+}
+
+/** Botão de ponto: captura o horário do aparelho agora e acrescenta a marcação. Devolve { kind, time }. */
+export async function punchNow(kind, { overtime } = {}) {
+  const date = todayStr(), time = nowHHMM(), before = S.punches.get(date);
+  const marks = marksOf(before);
+  if (!nextKinds(marks).includes(kind)) throw new Error('Esse registro não cabe agora.');
+  await saveMarks(date, [...marks, { t: time, k: kind }], { source: 'botão', overtime });
+  return { kind, time, date };
 }
 
 /** Só com o "Modo teste" ligado em Ajustes: apaga o registro do dia (o fato fica no histórico de alterações). */

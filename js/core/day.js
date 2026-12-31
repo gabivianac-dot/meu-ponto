@@ -48,6 +48,7 @@ export function expectedMinutes(schedule, date) {
  * nowMinute só deve ser passado para HOJE: conta o trecho em aberto até agora.
  */
 export function workedFromPunch(p, nowMinute = null) {
+  if (p && Array.isArray(p.marks)) return workedFromMarks(p.marks, nowMinute);
   const v = {};
   for (const f of FIELDS) v[f] = p && p[f] ? toMin(p[f]) : null;
   const filled = FIELDS.filter((f) => p && p[f]);
@@ -100,21 +101,80 @@ export function calcDay({ date, punch, schedule, rateCents, overtimePct = 100, n
   };
 }
 
+// ---------- Registro flexível: lista cronológica de marcações ----------
+// punch.marks = [{ t:'HH:MM', k }]. k: in (início) | pause | lunch | back (retorno) | out (saída).
+// Registros antigos (in/lunchOut/lunchIn/out) continuam válidos: marksOf os lê como marcações.
+export const MARK_LABEL = { in: 'Entrada', pause: 'Pausa', lunch: 'Almoço', back: 'Retorno', out: 'Saída' };
+const STARTS = new Set(['in', 'back']);
+
+/** Marcações do registro (novas ou derivadas do formato antigo). */
+export function marksOf(p) {
+  if (!p) return [];
+  if (Array.isArray(p.marks)) return p.marks;
+  const kinds = [['in', 'in'], ['lunchOut', 'lunch'], ['lunchIn', 'back'], ['out', 'out']];
+  const filled = kinds.filter(([f]) => p[f]);
+  const ok = filled.every(([f], i) => f === kinds[i][0]) || (filled.length === 2 && filled[0][0] === 'in' && filled[1][0] === 'out');
+  return ok ? filled.map(([f, k]) => ({ t: p[f], k })) : [];
+}
+
+/** Próximas marcações permitidas: depois de entrada/retorno -> pausa, almoço ou saída; depois de pausa -> retorno ou saída; depois da saída -> nova entrada. */
+export function nextKinds(marks) {
+  const last = marks[marks.length - 1];
+  if (!last || last.k === 'out') return ['in'];
+  return STARTS.has(last.k) ? ['pause', 'lunch', 'out'] : ['back', 'out'];
+}
+
+/** Erro (texto) se a sequência não faz sentido; null se está ok. */
+export function validateMarks(marks) {
+  let prev = null;
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i], t = toMin(m.t);
+    if (t == null || !MARK_LABEL[m.k]) return 'Horário ou tipo inválido.';
+    if (prev && t === prev.t) return `Já existe um registro às ${m.t}.`;
+    if (prev && t < prev.t) return 'Os horários devem estar em ordem crescente (no mesmo dia).';
+    if (!nextKinds(marks.slice(0, i)).includes(m.k)) return `${MARK_LABEL[m.k]} às ${m.t} não cabe aqui: ${i === 0 ? 'o dia começa com uma entrada' : m.k === 'in' ? 'falta uma saída antes de uma nova entrada' : m.k === 'back' ? 'só há retorno depois de uma pausa' : 'falta um retorno ou uma saída antes'}.`;
+    prev = { t };
+  }
+  return null;
+}
+
+/** Campos do formato antigo derivados das marcações (para telas, exportação e relatórios que os leem). */
+export function summaryFields(marks) {
+  const first = (k) => marks.findIndex((m) => m.k === k);
+  const out = [...marks].reverse().find((m) => m.k === 'out');
+  const pi = marks.findIndex((m) => m.k === 'pause' || m.k === 'lunch');
+  const back = pi >= 0 ? marks.slice(pi + 1).find((m) => m.k === 'back') : null;
+  return { in: marks[first('in')]?.t || '', lunchOut: pi >= 0 ? marks[pi].t : '', lunchIn: back?.t || '', out: out?.t || '' };
+}
+
+/** Soma só os períodos trabalhados (entrada/retorno até a próxima pausa/saída); pausas não contam. */
+export function workedFromMarks(marks, nowMinute = null) {
+  const err = validateMarks(marks);
+  if (err) return { worked: 0, breakMin: 0, open: false, complete: false, error: err };
+  let worked = 0, breakMin = 0, start = null, stop = null, open = false;
+  for (const m of marks) {
+    const t = toMin(m.t);
+    if (STARTS.has(m.k)) { if (stop != null) breakMin += t - stop; start = t; stop = null; } else { worked += t - start; start = null; stop = t; }
+  }
+  if (start != null && nowMinute != null && nowMinute >= start) { worked += nowMinute - start; open = true; }
+  return { worked, breakMin, open, complete: marks.length > 0 && marks[marks.length - 1].k === 'out', error: null };
+}
+
 /**
- * Horário previsto de saída (minutos desde 00:00) a partir do que já foi batido hoje.
- * Usa a jornada prevista e o intervalo de almoço da escala; null se não há entrada ou jornada prevista.
- * Se a saída já foi registrada, devolve a saída real.
+ * Horário previsto de saída (minutos desde 00:00), a partir do que já foi registrado hoje.
+ * Usa a jornada prevista e o intervalo de almoço da escala (só se o almoço ainda não foi tirado).
+ * Se a jornada já foi encerrada, devolve a última saída real. null sem entrada ou sem jornada prevista.
  */
 export function predictedExit(punch, schedule, date) {
   const expected = expectedMinutes(schedule, date);
-  const inn = punch?.in ? toMin(punch.in) : null;
-  if (!expected || inn == null) return null;
-  if (punch.out) return toMin(punch.out);
-  const lo = punch.lunchOut ? toMin(punch.lunchOut) : null;
-  const li = punch.lunchIn ? toMin(punch.lunchIn) : null;
+  const marks = marksOf(punch);
+  if (!expected || !marks.length || validateMarks(marks)) return null;
+  const last = marks[marks.length - 1];
+  if (last.k === 'out') return toMin(last.t);
   const gap = Math.max(0, (toMin(schedule.lunchIn) ?? 0) - (toMin(schedule.lunchOut) ?? 0));
-  if (lo == null) return inn + expected + gap;
-  const before = lo - inn;
-  if (li == null) return lo + gap + (expected - before);
-  return li + (expected - before);
+  const done = workedFromMarks(marks).worked; // só trechos já fechados (sem "agora")
+  const lunchTaken = marks.some((m) => m.k === 'lunch');
+  const remaining = Math.max(0, expected - done);
+  const resume = STARTS.has(last.k) ? toMin(last.t) : toMin(last.t) + (last.k === 'lunch' ? gap : 0);
+  return resume + remaining + (lunchTaken ? 0 : gap);
 }
