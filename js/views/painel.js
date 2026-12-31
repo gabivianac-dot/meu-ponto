@@ -55,7 +55,7 @@ export async function render(page, { rerender }) {
         <p class="small muted" style="margin:10px 0 4px">Hoje: ${[punch?.in, punch?.lunchOut, punch?.lunchIn, punch?.out].map((x) => x || '--:--').join(' · ')}</p>
         <p style="margin:6px 0 0"><b>No mês:</b> ${fmtDur(month.worked)} em ${month.daysWorked} dia(s) · previstas até hoje ${fmtDur(month.expectedToDate)} <span class="${cls(month.diff)}">(${fmtDur(month.diff, true)})</span></p></section>
 
-      ${bank ? `<section class="card"><h2>${icon('clock', 20)} Banco de horas</h2><div class="stat" style="padding:0"><div class="v ${cls(bank.total)}">${fmtDur(bank.total, true)}</div><div class="s">saldo de ${fmtBR(bank.asOf)}: ${fmtDur(bank.initial, true)} · desde então: ${fmtDur(bank.delta, true)} em ${bank.daysCounted} dia(s) com ponto</div></div></section>` : ''}
+      ${bank ? `<section class="card"><h2>${icon('clock', 20)} Banco de horas</h2><div class="stat" style="padding:0"><div class="v ${cls(bank.total)}">${fmtDur(bank.total, true)}</div><div class="s">saldo fechado até ${fmtBR(bank.asOf)}: ${fmtDur(bank.initial, true)} · desde então: ${fmtDur(bank.delta, true)} em ${bank.daysCounted} dia(s) com ponto</div></div></section>` : ''}
       <section class="card"><h2>${icon('wallet', 20)} Meu dinheiro</h2>
         <table><tr><td>Acumulado em ${esc(fmtMonthBR(monthOf(today)).split(' de ')[0])}</td><td class="r"><b>${money(month.produced)}</b></td></tr>
         <tr><td>Devo receber (${month.net == null ? 'bruto' : 'líquido'} estimado)</td><td class="r">${money(month.expectedPay)}</td></tr><tr><td>Efetivamente recebido</td><td class="r">${month.hasPayment ? `<b>${money(month.received)}</b>` : '<span class="muted">nenhum pagamento</span>'}</td></tr></table>

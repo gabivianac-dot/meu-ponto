@@ -16,9 +16,9 @@ export async function render(page, { rerender }) {
       <div><label>Curso</label><input name="course" maxlength="80" value="${esc(st.course || '')}"></div><div><label>Modalidade</label><input name="mode" maxlength="40" value="${esc(st.mode || '')}"></div>
       <div class="full"><button class="primary" type="submit">Salvar</button></div></div></form>
     <form class="card" data-form="bank" style="margin-top:12px"><h2>Banco de horas</h2>
-      <p class="small muted">Informe o saldo que aparece no sistema da empresa (ex.: <b>+117:10</b>) e a data em que você o viu. O app soma a partir daí a diferença dos dias com ponto registrado. Dias sem ponto (feriado, folga, falta) não entram.</p>
+      <p class="small muted">Informe o saldo já fechado pela empresa (ex.: <b>+117:10</b>) e o <b>último dia que ele já cobre</b>. O app soma ao saldo a diferença de todos os dias com ponto registrado <b>depois</b> desse dia. Dias sem ponto (feriado, folga, falta) não entram.</p>
       <div class="form"><div><label for="bk-v">Saldo (horas:minutos)</label><input id="bk-v" name="val" inputmode="text" placeholder="+117:10" value="${S.settings.bank ? esc((S.settings.bank.minutes < 0 ? '-' : '+') + fmtDur(Math.abs(S.settings.bank.minutes)).replace('h', ':')) : ''}"></div>
-      <div><label for="bk-d">Visto em</label><input id="bk-d" type="date" name="asOf" value="${S.settings.bank?.asOf || todayStr()}"></div>
+      <div><label for="bk-d">Saldo fechado até (último dia contado)</label><input id="bk-d" type="date" name="asOf" value="${S.settings.bank?.asOf || todayStr()}"></div>
       <div class="full row"><button class="primary" type="submit">Salvar saldo</button>${S.settings.bank ? '<button type="button" class="danger" data-act="bankclear">Remover</button>' : ''}</div></div></form>
     <form class="card" data-form="ot" style="margin-top:12px"><h2>Horas extras</h2>
       <p class="small muted">Quanto vale cada hora além da jornada prevista, em % da hora normal. Deixe <b>100</b> se não houver adicional previsto no seu contrato. Nada é presumido.</p>
