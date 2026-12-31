@@ -7,7 +7,7 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 | Objetivo | Comando |
 |---|---|
 | Abrir no PC | `iniciar.bat` (ou `node serve.js 8080`) → http://localhost:8080 |
-| Testes dos cálculos | `npm test` (28 testes, Node ≥ 20) |
+| Testes dos cálculos | `npm test` (40 testes, Node ≥ 20) |
 | Teste ponta a ponta no Chrome | `node serve.js 8765` e, em outro terminal, `node tools/e2e.mjs` |
 | Regerar ícones | `node tools/make-icons.mjs` |
 
@@ -20,13 +20,13 @@ PWA pessoal (HTML + JavaScript puro, sem build e sem dependências) para registr
 ## Telas
 
 - **Telas enxutas**: na frente só o número/lista principal; o detalhe fica em seções recolhidas (`<details class="fold">`, helper `fold()` em `js/ui.js`): cálculo do mês, pagamentos, adicionais/descontos, comparativos, formulários de cadastro, fechamentos.
-- **Modo teste** (Ajustes, desligado por padrão): libera `removePunch` e o botão "Excluir registro deste dia" no Ponto; a exclusão fica no histórico. Com o modo desligado, registros salvos são fixos.
+- **Modo teste** (Ajustes, desligado por padrão): alavanca LIGADO/DESLIGADO (role=switch) e selo vermelho "MODO TESTE" no cabeçalho de todas as telas. Ligado, libera `removePunch` (excluir o DIA inteiro) no Ponto; a exclusão fica no histórico. Editar/excluir uma marcação isolada é sempre permitido (com confirmação e log).
 - **Banco de horas**: saldo inicial informado em Ajustes (setting `bank`: minutos com sinal + data). Total = saldo + diferença (trabalhado − previsto) dos dias COM ponto depois da data; dias sem ponto não entram. Sem valores embutidos no código (repo público).
 - **Tutorial**: tela `#/tutorial` (Mais → Como usar); aviso no Painel na primeira vez.
 - **Navegação**: barra de abas inferior (Painel · Ponto · Dinheiro · Faculdade · Mais); “Mais” abre Trabalho × Aulas, Simulador e Ajustes. Visual estilo iOS, claro/escuro automático, ícones SVG (`js/icons.js`).
-- **Painel** — 4 áreas (Meu ponto, Meu dinheiro, Minha faculdade, Próximos eventos), botão “Registrar agora”, contagem para os fechamentos semanal/mensal e “Respostas rápidas” (início das aulas, matrícula, prazo de cancelamento, disponibilidade).
-- **Ponto** — **fim de semana/folga fechado** (só abre como “hora extra”, marcada de propósito); **registro salvo fica fixado** (somente leitura; alterar horário salvo exige “Corrigir” + motivo); **não há exclusão de registros de ponto**. 4 batidas por botão ou manual; horas, intervalo, jornada prevista, diferença, excedente/pendente, valor produzido; correção com **histórico** (antes/depois, motivo, origem).
-- **Dinheiro** — Dia · Semana (seg–dom, clique no dia, comparativo com 4 semanas) · Mês (produzido → estimado → recebido, pagamentos, adicionais/descontos, comparativo de 6 meses) · Histórico (fechamentos, valor da hora por vigência, Excel/PDF).
+- **Painel (início)** — saudação por horário + data; card azul com **ganho de hoje em tempo real** (cronômetro 1 s), barra de progresso da jornada, saída prevista (`predictedExit`) e contagem regressiva; quadro Semana/Mês/Previsão do mês (`projectMonth`, estimativa pela escala); **Total de horas** (hoje, semana, mês, desde o início); barra da **meta mensal**; botões de ponto conforme a situação; Meu ponto, banco de horas, Meu dinheiro, Minha faculdade, Próximos eventos e Respostas rápidas. Confete/fogos (`js/fx.js`, canvas, respeita reduzir movimento) ao finalizar a jornada prevista; selo animado a cada marcação.
+- **Ponto** — **registro flexível**: `punch.marks = [{t:'HH:MM', k:'in'|'pause'|'lunch'|'back'|'out'}]`, quantas forem necessárias, inclusive nova entrada depois de sair. Botões: Iniciar trabalho / Registrar pausa / Saída para almoço / Retornar / Finalizar (horário do aparelho). `nextKinds` define o que cabe; `validateMarks` recusa duas entradas seguidas, retorno sem pausa, ordem errada e minuto duplicado. Horas = soma só dos trechos trabalhados (pausas não contam). Registros antigos (in/lunchOut/lunchIn/out) são lidos por `marksOf`; os campos antigos são mantidos como resumo (`summaryFields`) para backup, Excel e relatórios. Lista "Registros do dia" com **editar** e **excluir** (confirmação) e "Adicionar registro" (horário esquecido); tudo entra no histórico de alterações (`saveMarks`). **Fim de semana/folga fechado** (só abre como hora extra, de propósito). Horário programado só serve de referência (previsão, saída prevista, atrasos), nunca de bloqueio.
+- **Dinheiro** — Dia · Semana (seg–dom, clique no dia, comparativo com 4 semanas) · Mês (produzido → estimado → recebido, pagamentos, adicionais/descontos, **meta do mês** com barra, comparação com o mês anterior, **atrasos de entrada**, **total do mês sem ponto dia a dia** em `settings.monthTotals`) · **Gráficos** (ganhos por mês/semana, horas normais × extras, totais, tabela; 6/12 meses; SVG em `js/charts.js` + geometria testada em `js/core/chart.js`) · Histórico (fechamentos, valor da hora por vigência, Excel/PDF).
 - **Faculdade** — calendário, grade semanal, disciplinas (professor, sala, horários, situação), provas e trabalhos, atividades complementares, alterações de matrícula, semestres/fontes (importar/atualizar calendário).
 - **Trabalho × Aulas** — escalas (rascunho → confirmação), conflitos, disponibilidade semanal, simulação do mês.
 - **Simulador** — horas/dia, meta mensal, aumento do valor da hora.
@@ -114,11 +114,15 @@ Fonte: <https://prograd.ufes.br/calendario> · **Resolução CEPE/UFES nº 173/2
 
 ## Testes realizados
 
-- `npm test`: **28 testes** em `tests/core.test.js` — horas e intervalos, 8 h × R$ 11,92 = R$ 95,36, semana R$ 476,80, excedente/pendente, hora extra configurada, dia incompleto/em andamento, ordem inválida, vigência do valor da hora, escala só confirmada, mês (produzido/bruto/líquido/recebido/divergência), datas UFES, alertas e fase, validação de importação, conflitos, disponibilidade, simulação, simulador, xlsx.
-- `tools/e2e.mjs`: **23 verificações** no Chrome real (390 px): registro e correção com histórico, validação, semana R$ 476,80, pagamento e divergência (−R$ 26,80), vigência (R$ 502,72), disciplina × conflito (1h40), rascunho de escala sem ativação automática, calendário/fonte, simulador, exportação Excel, backup, ausência de rolagem horizontal e de erros de JavaScript.
+- `npm test`: **40 testes** em `tests/core.test.js` — horas e intervalos, 8 h × R$ 11,92 = R$ 95,36, semana R$ 476,80, excedente/pendente, hora extra configurada, dia incompleto/em andamento, ordem inválida, vigência do valor da hora, escala só confirmada, mês (produzido/bruto/líquido/recebido/divergência), datas UFES, alertas e fase, validação de importação, conflitos, disponibilidade, simulação, simulador, xlsx.
+- `tools/e2e.mjs`: ~60 verificações no Chrome real (390 px): registro e correção com histórico, validação, semana R$ 476,80, pagamento e divergência (−R$ 26,80), vigência (R$ 502,72), disciplina × conflito (1h40), rascunho de escala sem ativação automática, calendário/fonte, simulador, exportação Excel, backup, ausência de rolagem horizontal e de erros de JavaScript.
 - `.xlsx` gerado foi aberto como zip e cada XML validado como bem formado.
 
 ## Pendências
+
+- **Datas UFES 2027/1 não confirmadas**: a página prograd.ufes.br/calendario indica a Res. CEPE 173/2026 (PDF principal ilegível no meu ambiente); as alterações 179/2026 e Decisão Ad Referendum 10/2026 mudam só o fim de 2026/2 (término 16/12, provas finais 17–21/12). Aguardando as datas pela usuária.
+- Desconto de minutos/horas direto no Ponto e relatórios de PDF próprios não feitos.
+- O app já é PWA instalável (GitHub Pages, HTTPS); testes no iPhone real feitos pela usuária no dia a dia.
 
 - **Não testado em iPhone real** (testado em Chrome emulando 390 px). Instalação offline exige hospedar em HTTPS.
 - **Conferir as datas da UFES** com o site oficial (ver acima).
