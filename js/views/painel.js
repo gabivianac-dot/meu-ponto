@@ -60,6 +60,7 @@ export async function render(page, { rerender }) {
       <div><span>${esc(cap(MONTHS[now.getMonth()]))}</span><b>${money(month.produced)}</b></div>
       <div><span>Previsão do mês</span><b>${proj == null ? '—' : money(proj)}</b><small>se seguir a jornada prevista</small></div>
     </div>
+    ${S.settings.monthGoal ? `<div class="home-goal"><div class="jrow"><span>Meta de ${esc(MONTHS[now.getMonth()])} · ${money(month.produced)} de ${money(S.settings.monthGoal)}</span><b>${Math.min(100, Math.round((month.produced / S.settings.monthGoal) * 100))}%</b></div>${barHtml(month.produced, S.settings.monthGoal)}</div>` : ''}
     ${S.punches.size === 0 ? '<div class="note"><b>Primeira vez aqui?</b> <a href="#/tutorial">Veja o tutorial rápido</a>.</div>' : ''}
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
     ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Bater ponto · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<button class="primary big" data-act="quickot">${icon('clock', 24)} Bater ponto · hora extra (${nowHHMM()})</button><div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> Bater o ponto agora registra a entrada como <b>hora extra</b>.</div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}

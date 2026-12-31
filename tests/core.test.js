@@ -310,3 +310,12 @@ test('projeção do mês: produzido + restante da jornada prevista', async () =>
   const d = { expected: 480, worked: 240 };
   assert.equal(projectMonth(m, d, 1192), 100000 + centsForMinutes(5280 + 240, 1192));
 });
+
+test('atrasos: só entrada após o horário da escala, em dia de trabalho', async () => {
+  const { lateReport } = await import('../js/core/period.js');
+  const sch = { in: '07:00', lunchOut: '12:00', lunchIn: '13:00', out: '16:00', days: [1, 2, 3, 4, 5], confirmed: true, effectiveFrom: '2000-01-01' };
+  const punches = new Map([['2027-01-05', { in: '07:12' }], ['2027-01-06', { in: '06:55' }], ['2027-01-09', { in: '08:00', overtime: true }]]);
+  const r = lateReport('2027-01', { punches, schedules: [sch] });
+  assert.deepEqual(r.days.map((d) => [d.date, d.min]), [['2027-01-05', 12]]);
+  assert.equal(r.total, 12);
+});

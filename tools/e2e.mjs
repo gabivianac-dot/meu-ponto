@@ -195,6 +195,20 @@ try {
   await go('#/ajustes');
   check('Ajustes mostra o saldo preenchido como +117:10', await ev("document.querySelector('#bk-v')?.value === '+117:10'"));
   await ev(`${S1}.then(m => m.setSetting('bank', null))`);
+  // Meta mensal, total informado de um mês sem ponto e atrasos
+  await ev(`${S1}.then(m => m.setSetting('monthTotals', { '2026-11': 7030 }))`);
+  await go('#/dinheiro/mes?m=2026-11');
+  await ev("document.querySelectorAll('details').forEach((d) => { d.open = true; })");
+  t = await text();
+  check('Mês sem ponto: total informado 117:10 = R$ 1.396,63', /R\$ 1\.396,63/.test(t) && /117h10/.test(t), t.slice(0, 300));
+  check('Mês mostra seções Meta do mês e Atrasos de entrada', /Meta do mês/.test(t) && /Atrasos de entrada/.test(t));
+  await ev(`${S1}.then(m => m.setSetting('monthGoal', 139663))`);
+  await go('#/painel'); await go('#/dinheiro/mes?m=2026-11');
+  await ev("document.querySelectorAll('details').forEach((d) => { d.open = true; })");
+  check('Meta batida aparece com 100%', /100% · meta batida/.test(await text()));
+  await go('#/painel');
+  check('Painel mostra a barra da meta do mês', /Meta de/.test(await text()));
+  await ev(`${S1}.then(m => { m.setSetting('monthGoal', null); return m.setSetting('monthTotals', {}); })`);
   // Navegador sem armazenamento (ex.: navegador interno de apps): mostra erro claro com o que fazer
   const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window, 'indexedDB', { get() { return undefined; }, configurable: true });" });
   await send('Page.navigate', { url: BASE + '/?semdb=1#/painel' });

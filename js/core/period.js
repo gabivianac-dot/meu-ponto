@@ -1,6 +1,6 @@
 // Agregação por período (semana/mês) e fechamento financeiro.
 // Separação rigorosa entre: PRODUZIDO (horas registradas), BRUTO estimado, LÍQUIDO estimado e RECEBIDO.
-import { eachDay, weekStart, addDays, monthRange } from './time.js';
+import { eachDay, weekStart, addDays, monthRange, weekday, toMin } from './time.js';
 import { calcDay, scheduleFor } from './day.js';
 import { rateAt, centsForMinutes } from './money.js';
 
@@ -122,4 +122,17 @@ export function projectMonth(month, day, rateCents) {
   const futureMin = Math.max(0, month.expectedTotal - month.expectedToDate);
   const todayPending = Math.max(0, day.expected - day.worked);
   return month.produced + centsForMinutes(futureMin + todayPending, rateCents);
+}
+
+/** Atrasos do mês: minutos de entrada depois do horário da escala, só em dia de trabalho com entrada registrada. */
+export function lateReport(ym, ctx) {
+  const [from, to] = monthRange(ym);
+  const out = [];
+  for (const date of eachDay(from, to)) {
+    const p = ctx.punches.get(date), s = scheduleFor(ctx.schedules, date);
+    if (!p?.in || !s || !s.days.includes(weekday(date))) continue;
+    const min = toMin(p.in) - toMin(s.in);
+    if (min > 0) out.push({ date, min, in: p.in, planned: s.in });
+  }
+  return { days: out, total: out.reduce((t, d) => t + d.min, 0) };
 }

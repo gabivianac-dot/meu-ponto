@@ -398,3 +398,7 @@ button:active, .btn:active, .tabs a:active { transform: scale(.97); transition: 
 @keyframes fxIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes fxOut { to { opacity: 0; transform: translate(-50%, -16px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .home-head, .home-hero, .home-tiles > div, .fx-banner, .fx-badge, .home-hero .chip .dot { animation: none; } .jbar i { transition: none; } }
+
+.home-goal { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 20px; padding: 12px 14px; margin-bottom: 14px; }
+.home-goal .jrow { margin: 0 0 8px; color: var(--ink); opacity: 1; font-size: 13px; }
+.home-goal .bar i { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }

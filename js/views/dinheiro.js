@@ -2,7 +2,7 @@ import { S, ctx, save, remove, setSetting, closePeriod, closingDiff } from '../s
 import { uid } from '../db.js';
 import { esc, money, signedMoney, cls, toast, on, formData, subTabs, barHtml, download, fold } from '../ui.js';
 import { todayStr, addDays, addMonths, weekStart, monthOf, fmtBR, fmtBRshort, fmtMonthBR, fmtDur, WEEKDAYS, WEEKDAYS_SHORT, weekday, isValidDate } from '../core/time.js';
-import { weekReport, monthReport, pctChange, parseBankInput } from '../core/period.js';
+import { weekReport, monthReport, pctChange, parseBankInput, lateReport } from '../core/period.js';
 import { parseMoney } from '../core/money.js';
 import { buildXlsx } from '../core/xlsx.js';
 import { dayResult } from './ponto.js';
@@ -67,6 +67,14 @@ function mes(box, { q, rerender }) {
   const maxP = Math.max(...six.map((x) => x.gross), 1);
   const divNote = (S.settings.divNotes || {})[ym] || '';
   const label = cap(fmtMonthBR(ym));
+  const prevM = six[4], chg = pctChange(m.produced, prevM.produced);
+  const goal = S.settings.monthGoal || 0, gpct = goal ? Math.min(100, Math.round((m.produced / goal) * 100)) : 0;
+  const goalHtml = `<p class="small muted">Quanto você quer produzir neste mês. A barra compara com o <b>produzido</b> (horas registradas). A meta vale para todos os meses.</p>
+    ${goal ? `<p style="margin:6px 0"><b>${money(m.produced)}</b> de ${money(goal)} · ${gpct}% · ${m.produced >= goal ? 'meta batida' : `faltam ${money(goal - m.produced)}`}</p>${barHtml(m.produced, goal)}` : ''}
+    <form data-form="goal"><div class="form"><div class="full"><label for="gl-v">Meta mensal (R$)</label><input id="gl-v" name="value" inputmode="decimal" placeholder="2000,00" value="${goal ? esc((goal / 100).toFixed(2).replace('.', ',')) : ''}"></div>
+    <div class="full row"><button class="primary" type="submit">Salvar meta</button>${goal ? '<button type="button" class="danger" data-act="goalclear">Remover</button>' : ''}</div></div></form>`;
+  const late = lateReport(ym, c);
+  const lateHtml = late.days.length ? `<p style="margin:0 0 8px"><b>${fmtDur(late.total)}</b> de atraso em ${late.days.length} dia(s). O app só mostra; não desconta nada sozinho.</p><table>${late.days.map((d) => `<tr class="click" data-day="${d.date}"><td>${WEEKDAYS_SHORT[weekday(d.date)]} ${fmtBRshort(d.date)}</td><td>previsto ${esc(d.planned)} · entrou ${esc(d.in)}</td><td class="r">${fmtDur(d.min)}</td></tr>`).join('')}</table>` : '<p class="empty">Nenhum atraso de entrada neste mês.</p>';
 
   const payForm = `<form data-form="pay"><div class="form">
       <div><label>Referente ao mês</label><input type="month" name="month" value="${ym}" required></div><div><label>Data do recebimento</label><input type="date" name="date" value="${today}"></div>
@@ -100,7 +108,7 @@ function mes(box, { q, rerender }) {
 
   box.innerHTML = `
     <div class="nav-row"><button data-m="${addMonths(ym, -1)}" aria-label="Mês anterior">‹</button><div class="t">${esc(label)}</div><button data-m="${addMonths(ym, 1)}" aria-label="Próximo mês">›</button></div>
-    ${heroCard(`Produzido em ${esc(label.split(' de ')[0].toLowerCase())}`, money(m.produced), `${m.daysWorked} dia(s) · ${fmtDur(m.worked)} · ${NOTE}`)}
+    ${heroCard(`Produzido em ${esc(label.split(' de ')[0].toLowerCase())}`, money(m.produced), `${m.daysWorked} dia(s) · ${fmtDur(m.worked)} · ${NOTE}${chg == null ? '' : ` · ${chg >= 0 ? '+' : ''}${chg.toFixed(1).replace('.', ',')}% vs. mês anterior`}`)}
     <div class="card"><h2>Pagamento</h2><table>
       <tr><td>Devo receber <span class="muted small">(${m.net == null ? 'bruto' : 'líquido'} estimado)</span></td><td class="r"><b>${money(m.expectedPay)}</b></td></tr>
       <tr><td>Efetivamente recebido</td><td class="r"><b>${m.hasPayment ? money(m.received) : '—'}</b></td></tr>
@@ -109,9 +117,11 @@ function mes(box, { q, rerender }) {
     ${fold('Ver cálculo (adicionais, descontos, líquido)', calc)}
     ${fold('Adicionais e descontos', adj, m.additions.length + m.discounts.length ? `${m.additions.length + m.discounts.length}` : '')}
     ${m.hasPayment ? fold('Divergência entre previsão e pagamento', div) : ''}
+    ${fold('Meta do mês', goalHtml, goal ? `${gpct}%` : '')}
+    ${fold('Atrasos de entrada', lateHtml, late.days.length ? `${late.days.length}` : '')}
     ${fold('Total do mês sem ponto dia a dia', tot, m.manualTotal ? 'informado' : '')}
     ${fold('Dias do mês', days)}
-    ${fold('Comparar meses (bruto estimado)', six.map((x) => `<div class="cmp"><span>${esc(x.ym.slice(5))}/${x.ym.slice(2, 4)}</span>${barHtml(x.gross, maxP)}<span class="r">${money(x.gross)}</span></div>`).join(''))}
+    ${fold('Comparar meses (bruto estimado)', six.map((x) => `<div class="cmp"><span>${esc(x.ym.slice(5))}/${x.ym.slice(2, 4)}</span>${barHtml(x.gross, maxP)}<span class="r">${money(x.gross)}</span></div><p class="small muted" style="margin:0 0 8px">${fmtDur(x.worked)} trabalhadas · extras ${fmtDur(x.extra)} · descontos ${money(x.discountsTotal)}</p>`).join(''))}
     <div class="row noprint" style="margin-top:12px"><button data-act="close">Fechar este mês</button><button data-act="xlsx">Excel</button><button data-act="pdf">PDF</button></div>`;
 
   on(box, 'click', '[data-m]', (el) => { location.hash = `#/dinheiro/mes?m=${el.dataset.m}`; });
@@ -136,6 +146,13 @@ function mes(box, { q, rerender }) {
     await save('adjustments', { id: uid(), month: f.scope, kind: f.kind, label: f.label.trim(), mode: f.mode, value: v });
     toast('Adicionado'); rerender();
   });
+  on(box, 'submit', 'form[data-form=goal]', async (el, ev) => {
+    ev.preventDefault();
+    const cents = parseMoney(formData(el).value);
+    if (cents == null || cents <= 0) return toast('Valor inválido.', true);
+    await setSetting('monthGoal', cents); toast('Meta salva'); rerender();
+  });
+  on(box, 'click', '[data-act=goalclear]', async () => { await setSetting('monthGoal', null); toast('Meta removida'); rerender(); });
   on(box, 'submit', 'form[data-form=tot]', async (el, ev) => {
     ev.preventDefault();
     const mins = parseBankInput(formData(el).val);
