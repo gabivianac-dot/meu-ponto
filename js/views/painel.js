@@ -1,7 +1,7 @@
 import { S, ctx, closingCountdown } from '../store.js';
 import { esc, money, cls, barHtml } from '../ui.js';
 import { icon } from '../icons.js';
-import { todayStr, nowHHMM, minToHHMM, MONTHS, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
+import { todayStr, nowHHMM, minToHHMM, MONTHS, addMonths, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
 import { weekReport, monthReport, buildDays, bankBalance, projectMonth } from '../core/period.js';
 import { allEvents, alertsFor, nextOfKind } from '../core/academic.js';
 import { scheduleFor, isWorkday, predictedExit, marksOf } from '../core/day.js';
@@ -25,6 +25,9 @@ export async function render(page, { rerender }) {
   const sch = scheduleFor(S.schedules, today);
   const exitMin = predictedExit(punch, sch, today);
   const pct = day.expected ? Math.min(100, Math.round((day.worked / day.expected) * 100)) : 0;
+  const dm = [...new Set([...S.punches.keys()].map(monthOf).concat(Object.keys(S.settings.monthTotals || {})))].sort();
+  let totalMin = 0;
+  if (dm.length) for (let m = dm[0], end = [monthOf(today), dm[dm.length - 1]].sort().pop(); m <= end; m = addMonths(m, 1)) totalMin += monthReport(m, c, S.adjustments, S.payments, S.settings.monthTotals).worked;
   const proj = sch && day.expected ? projectMonth(month, day, day.rateCents) : null;
   const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
   const bank = S.settings.bank ? bankBalance(S.settings.bank, buildDays(S.settings.bank.asOf, today, c)) : null;
@@ -58,6 +61,7 @@ export async function render(page, { rerender }) {
       <div><span>${esc(cap(MONTHS[now.getMonth()]))}</span><b>${money(month.produced)}</b></div>
       <div><span>Previsão do mês</span><b>${proj == null ? '—' : money(proj)}</b><small>se seguir a jornada prevista</small></div>
     </div>
+    <section class="home-hours" aria-label="Total de horas"><h2>${icon('clock', 20)} Total de horas</h2><div class="home-tiles four"><div><span>Hoje</span><b>${fmtDur(day.worked)}</b><small>de ${fmtDur(day.expected)} previstas</small></div><div><span>Semana</span><b>${fmtDur(week.worked)}</b><small>de ${fmtDur(week.expectedTotal)} previstas</small></div><div><span>${esc(cap(MONTHS[now.getMonth()]))}</span><b>${fmtDur(month.worked)}</b><small>${fmtDur(month.expectedToDate)} previstas até hoje · extras ${fmtDur(month.extra)}</small></div><div><span>Desde o início</span><b>${fmtDur(totalMin)}</b><small>todos os meses registrados</small></div></div></section>
     ${S.settings.monthGoal ? `<div class="home-goal"><div class="jrow"><span>Meta de ${esc(MONTHS[now.getMonth()])} · ${money(month.produced)} de ${money(S.settings.monthGoal)}</span><b>${Math.min(100, Math.round((month.produced / S.settings.monthGoal) * 100))}%</b></div>${barHtml(month.produced, S.settings.monthGoal)}</div>` : ''}
     ${S.punches.size === 0 ? '<div class="note"><b>Primeira vez aqui?</b> <a href="#/tutorial">Veja o tutorial rápido</a>.</div>' : ''}
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}

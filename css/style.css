@@ -410,3 +410,21 @@ button:active, .btn:active, .tabs a:active { transform: scale(.97); transition: 
 .switch.on .knob { background: #fff; }
 .tmode { display: inline-block; margin: 6px 8px 0 0; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 4px 10px; border-radius: 99px; text-decoration: none; box-shadow: 0 4px 12px rgba(220, 38, 38, .4); }
 .tmode[hidden] { display: none; }
+
+/* gráficos */
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: rgba(80, 110, 160, .22); stroke-width: 1; }
+.chart .b1, .lg.b1 { fill: var(--brand); background: var(--brand); }
+.chart .b2, .lg.b2 { fill: #f59e0b; background: #f59e0b; }
+.chart .ch-t { fill: var(--muted); font: 600 10px -apple-system, system-ui, sans-serif; }
+.chart .ch-v { fill: var(--ink); font: 700 9px -apple-system, system-ui, sans-serif; }
+.chart rect { animation: grow .7s cubic-bezier(.2, .8, .2, 1) both; transform-box: fill-box; transform-origin: bottom; }
+@keyframes grow { from { transform: scaleY(0); } to { transform: none; } }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 8px; }
+@media (prefers-reduced-motion: reduce) { .chart rect { animation: none; } }
+
+.home-hours h2 { margin: 4px 4px 8px; font-size: 16px; }
+.home-tiles.four { grid-template-columns: repeat(2, 1fr); }
+/* 5 abas no Dinheiro cabem em 390px */
+.tabs a { padding: 9px 11px; font-size: 14px; }
+.tabs { gap: 5px; }

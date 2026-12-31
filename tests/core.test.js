@@ -364,3 +364,15 @@ test('marcações: horário fora do previsto não é bloqueado e a saída previs
   assert.equal(workedFromPunch(p, toMin('11:00')).worked, 60 + 30);
   assert.equal(predictedExit(p, sch, '2027-01-05'), toMin('10:30') + (480 - 60) + 60); // falta 7h, mais o almoço ainda não tirado
 });
+
+test('gráfico: a maior barra ocupa a altura toda, zero fica sem altura, empilhada soma as séries', async () => {
+  const { stackLayout } = await import('../js/core/chart.js');
+  const a = stackLayout([[10], [5], [0]], { w: 300, h: 100 });
+  assert.equal(a[0].segs[0].h, 100); assert.equal(a[0].segs[0].y, 0);
+  assert.equal(a[1].segs[0].h, 50); assert.equal(a[1].segs[0].y, 50);
+  assert.equal(a[2].segs[0].h, 0);
+  const b = stackLayout([[6, 4], [3, 2]], { w: 300, h: 100 });
+  assert.equal(b[0].segs[0].h, 60); assert.equal(b[0].segs[1].h, 40); assert.equal(b[0].segs[1].y, 0);
+  assert.equal(b[1].total, 5);
+  assert.equal(stackLayout([[0], [0]], { w: 100, h: 50 })[0].segs[0].h, 0); // sem dados: nada de divisão por zero
+});

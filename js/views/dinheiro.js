@@ -6,9 +6,10 @@ import { weekReport, monthReport, pctChange, parseBankInput, lateReport } from '
 import { parseMoney } from '../core/money.js';
 import { buildXlsx } from '../core/xlsx.js';
 import { dayResult } from './ponto.js';
+import { graficos } from './graficos.js';
 import { marksOf, MARK_LABEL } from '../core/day.js';
 
-const TABS = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['historico', 'Histórico']];
+const TABS = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['graficos', 'Gráficos'], ['historico', 'Histórico']];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const heroCard = (label, value, sub) => `<section class="hero"><div class="k">${label}</div><div class="v">${value}</div><div class="sub">${sub}</div></section>`;
 const NOTE = 'valor das horas registradas · não é pagamento confirmado';
@@ -17,7 +18,7 @@ export async function render(page, { sub, q, rerender }) {
   const cur = TABS.some((t) => t[0] === sub) ? sub : 'dia';
   page.innerHTML = `<h1>Dinheiro</h1>${subTabs('dinheiro', TABS, cur)}<div id="sub"></div>`;
   const box = page.querySelector('#sub');
-  await ({ dia, semana, mes, historico }[cur])(box, { q, rerender });
+  await ({ dia, semana, mes, historico, graficos: (b, o) => graficos(b, { ...o, exportXlsx }) }[cur])(box, { q, rerender });
 }
 
 // ---------- Dia ----------

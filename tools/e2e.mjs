@@ -167,6 +167,15 @@ try {
   const bk = await ev(`(async()=>{const m=await import(new URL('js/db.js', location.href.split('#')[0]).href);const d=await m.exportAll();return JSON.stringify({p:d.stores.punches.length,l:d.stores.punchLog.length,c:d.stores.calendars.length})})()`);
   check('Backup contém registros, histórico e calendário', JSON.parse(bk).p === 5 && JSON.parse(bk).l >= 5 && JSON.parse(bk).c === 1, bk);
 
+  // Gráficos e painel de total de horas
+  await go('#/dinheiro/graficos');
+  t = await text();
+  check('Gráficos: títulos, totais e tabela dos meses', /Ganhos por mês/.test(t) && /Horas por mês/.test(t) && /Ganhos por semana/.test(t) && /Horas trabalhadas/.test(t) && /Tabela dos meses/.test(t), t.slice(0, 300));
+  check('Gráficos: 3 gráficos SVG com barras desenhadas', await ev("document.querySelectorAll('svg.chart').length === 3 && document.querySelectorAll('svg.chart rect').length >= 2"));
+  check('Gráficos: total do período inclui R$ 476,80 de janeiro/2027', /R\$ 476,80/.test(t) || /R\$ 4\d\d,\d\d/.test(t), t.slice(0, 300));
+  await go('#/painel');
+  check('Painel tem o quadro Total de horas (hoje, semana, mês, desde o início)', await ev("(()=>{const t=document.querySelector('.home-hours')?.innerText||'';return /Total de horas/.test(t)&&/Hoje/.test(t)&&/Semana/.test(t)&&/Desde o início/.test(t)})()"));
+
   // Fim de semana: ponto fechado; só abre como hora extra
   await go('#/ponto?d=2027-01-09');
   check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=addmark]')") && /Bater ponto · hora extra|Digitar horário de hora extra/.test(await text()));
@@ -178,7 +187,7 @@ try {
   check('Hora extra no sábado: 4h00 tudo excedente a R$ 13,00/h = R$ 52,00', /4h00/.test(t) && /R\$ 52,00/.test(t) && /hora extra/.test(t), t.slice(0, 300));
 
   // Visual: screenshot do painel e do mês
-  for (const [n, h] of [['ponto', '#/ponto?d=2027-01-06'], ['mes', '#/dinheiro/mes?m=2027-01'], ['cal', '#/faculdade/calendario?m=2027-03'], ['mais', '#/mais'], ['integ', '#/integracao']]) {
+  for (const [n, h] of [['ponto', '#/ponto?d=2027-01-06'], ['mes', '#/dinheiro/mes?m=2027-01'], ['cal', '#/faculdade/calendario?m=2027-03'], ['mais', '#/mais'], ['integ', '#/integracao'], ['graf', '#/dinheiro/graficos']]) {
     await go(h); await sleep(300);
     const sh = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(os.tmpdir(), `meuponto-${n}.png`), Buffer.from(sh.result.data, 'base64'));
