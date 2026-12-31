@@ -2,7 +2,7 @@
 // Separação rigorosa entre: PRODUZIDO (horas registradas), BRUTO estimado, LÍQUIDO estimado e RECEBIDO.
 import { eachDay, weekStart, addDays, monthRange } from './time.js';
 import { calcDay, scheduleFor } from './day.js';
-import { rateAt } from './money.js';
+import { rateAt, centsForMinutes } from './money.js';
 
 /**
  * ctx = { punches: Map<date,punch>|obj, schedules, rates, overtimePct, today, nowMinute }
@@ -54,10 +54,16 @@ export function weekReport(anyDateInWeek, ctx) {
  *   fixed: value em centavos | percent: value em % (ex.: 8 = 8%)
  * Adicionais incidem sobre o produzido; descontos incidem sobre o bruto.
  */
-export function monthReport(ym, ctx, adjustments = [], payments = []) {
+export function monthReport(ym, ctx, adjustments = [], payments = [], totals = {}) {
   const [from, to] = monthRange(ym);
   const days = buildDays(from, to, ctx);
   const sum = summarize(days, ctx.today, ctx.trackingStart);
+  // Total informado à mão (mês sem ponto dia a dia). Só vale se o mês não tem horas registradas, para não contar em dobro.
+  const manualMinutes = totals?.[ym] > 0 && sum.worked === 0 ? totals[ym] : 0;
+  if (manualMinutes) {
+    sum.worked = manualMinutes;
+    sum.produced = centsForMinutes(manualMinutes, rateAt(ctx.rates, to));
+  }
   const mine = adjustments.filter((a) => a.month === ym || a.month === '*');
   const calc = (a, base) => (a.mode === 'percent' ? Math.round((base * a.value) / 100) : a.value);
 
@@ -76,7 +82,7 @@ export function monthReport(ym, ctx, adjustments = [], payments = []) {
   const hasPayment = monthPayments.length > 0;
 
   return {
-    ym, from, to, days, ...sum,
+    ym, from, to, days, ...sum, manualTotal: manualMinutes > 0,
     additions, additionsTotal, gross, discounts, discountsTotal, net,
     expectedPay,
     payments: monthPayments, received, hasPayment,
@@ -106,4 +112,14 @@ export function bankBalance(bank, days) {
   const after = days.filter((d) => d.date > bank.asOf && d.hasPunch && !d.error);
   const delta = after.reduce((s, d) => s + d.diff, 0);
   return { initial: bank.minutes, delta, total: bank.minutes + delta, daysCounted: after.length, asOf: bank.asOf };
+}
+
+/**
+ * Projeção do mês: o que já foi produzido + o que resta da jornada prevista (hoje e dias futuros), ao valor da hora de hoje.
+ * É estimativa se tudo seguir a escala; não é valor garantido nem pagamento.
+ */
+export function projectMonth(month, day, rateCents) {
+  const futureMin = Math.max(0, month.expectedTotal - month.expectedToDate);
+  const todayPending = Math.max(0, day.expected - day.worked);
+  return month.produced + centsForMinutes(futureMin + todayPending, rateCents);
 }

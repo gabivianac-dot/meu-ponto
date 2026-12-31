@@ -357,3 +357,44 @@ details.fold > summary small { background: var(--brand-soft); color: var(--brand
   :root { --glass: #f4f8ff; --glass-strong: #ffffff; --card: #f4f8ff; }
   @media (prefers-color-scheme: dark) { :root { --glass: #14223d; --glass-strong: #1b2d50; --card: #14223d; } }
 }
+
+/* ===== Início profissional: saudação, hero azul-marinho com profundidade, progresso da jornada e celebração ===== */
+.home-head { padding: 4px 4px 12px; animation: rise .5s both; }
+.home-head .hi { font: 700 26px/1.1 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; letter-spacing: -.02em; color: var(--ink); }
+.home-head .dt { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.home-hero { position: relative; overflow: hidden; border-radius: 28px; padding: 20px 18px 18px; color: #fff; margin-bottom: 12px;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(96, 165, 250, .55), transparent 55%), radial-gradient(90% 80% at 0% 100%, rgba(56, 189, 248, .28), transparent 60%), linear-gradient(155deg, #0b2a6b 0%, #1d4ed8 58%, #2f6bf0 100%);
+  border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 22px 50px rgba(18, 52, 140, .45), inset 0 1px 0 rgba(255, 255, 255, .4); animation: pop .55s .05s both; }
+.home-hero::after { content: ""; position: absolute; width: 220px; height: 220px; right: -70px; top: -90px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .22), transparent 68%); pointer-events: none; }
+.home-hero .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-hero .k { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; opacity: .85; letter-spacing: .02em; }
+.home-hero .chip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .25); display: inline-flex; align-items: center; gap: 6px; }
+.home-hero .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 0 rgba(74, 222, 128, .7); animation: pulse 1.6s infinite; }
+.home-hero .money { margin-top: 8px; font: 800 clamp(40px, 13vw, 56px)/1.02 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 18px rgba(8, 24, 80, .35); }
+.home-hero .sub { font-size: 12px; opacity: .72; margin-top: 4px; }
+.jbar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .18); margin-top: 16px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .2); }
+.jbar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #93c5fd, #ffffff); box-shadow: 0 0 14px rgba(255, 255, 255, .6); transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+.jrow { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .92; }
+.home-hero .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.home-hero .grid3 > div { background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .2); border-radius: 16px; padding: 10px 8px; text-align: center; min-width: 0; }
+.home-hero .grid3 span { display: block; font-size: 11px; opacity: .75; }
+.home-hero .grid3 b { display: block; margin-top: 3px; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.home-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.home-tiles > div { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-radius: 20px; padding: 12px 10px; min-width: 0; animation: rise .5s both; }
+.home-tiles > div:nth-child(2) { animation-delay: .06s; } .home-tiles > div:nth-child(3) { animation-delay: .12s; }
+.home-tiles span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+.home-tiles b { display: block; margin-top: 4px; font: 700 15px/1.15 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--brand-text); overflow-wrap: anywhere; }
+.home-tiles small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); line-height: 1.2; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+/* feedback ao toque */
+button:active, .btn:active, .tabs a:active { transform: scale(.97); transition: transform .08s; }
+/* celebração ao bater o ponto */
+.fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+.fx-banner { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 61; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 22px; color: #fff; max-width: calc(100vw - 24px);
+  background: linear-gradient(135deg, rgba(10, 36, 100, .94), rgba(37, 99, 235, .94)); border: 1px solid rgba(255, 255, 255, .3); box-shadow: 0 18px 44px rgba(10, 30, 90, .5); animation: fxIn .5s cubic-bezier(.2, 1.2, .3, 1) both, fxOut .4s 2.1s ease-in forwards; }
+.fx-banner.done { animation: fxIn .5s cubic-bezier(.2, 1.2, .3, 1) both, fxOut .4s 3.7s ease-in forwards; background: linear-gradient(135deg, #0b2a6b, #2f6bf0 70%, #38bdf8); }
+.fx-banner b { display: block; font-size: 16px; } .fx-banner small { display: block; opacity: .85; font-size: 13px; margin-top: 2px; }
+.fx-badge { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .2); animation: pop .6s .1s both; }
+@keyframes fxIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes fxOut { to { opacity: 0; transform: translate(-50%, -16px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .home-head, .home-hero, .home-tiles > div, .fx-banner, .fx-badge, .home-hero .chip .dot { animation: none; } .jbar i { transition: none; } }

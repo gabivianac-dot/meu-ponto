@@ -4,6 +4,7 @@ import { icon } from '../icons.js';
 import { todayStr, nowHHMM, addDays, fmtBR, WEEKDAYS, weekday, fmtDur, isValidDate } from '../core/time.js';
 import { calcDay, scheduleFor, workedFromPunch, isWorkday } from '../core/day.js';
 import { rateAt } from '../core/money.js';
+import { celebrate } from '../fx.js';
 
 const FIELDS = [['in', 'Entrada'], ['lunchOut', 'Saída p/ almoço'], ['lunchIn', 'Retorno do almoço'], ['out', 'Saída final']];
 
@@ -103,7 +104,8 @@ export async function render(page, { q, rerender }) {
     try {
       await savePunch(date, { ...cur, [n[0]]: nowHHMM(), overtime }, { source: 'botão' });
     } catch (e) { return toast(e.message, true); }
-    toast(`${n[1]} registrada às ${nowHHMM()}`);
+    const rr = dayResult(date);
+    celebrate(n[0], { time: nowHHMM(), complete: n[0] === 'out' && rr.expected > 0 && rr.worked >= rr.expected });
     rerender();
   });
   on(page, 'submit', 'form[data-form=punch]', async (el, ev) => {

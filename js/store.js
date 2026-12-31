@@ -92,7 +92,7 @@ function snapshotOf(kind, key, c) {
     const w = weekReport(key, c);
     return { key: `W:${w.from}`, kind: 'W', from: w.from, to: w.to, daysWorked: w.daysWorked, worked: w.worked, expected: w.expectedTotal, extra: w.extra, produced: w.produced, rateCents: rateAt(S.rates, w.to) };
   }
-  const m = monthReport(key, c, S.adjustments, S.payments);
+  const m = monthReport(key, c, S.adjustments, S.payments, S.settings.monthTotals);
   return { key: `M:${key}`, kind: 'M', ym: key, from: m.from, to: m.to, daysWorked: m.daysWorked, worked: m.worked, expected: m.expectedTotal, extra: m.extra, produced: m.produced, gross: m.gross, net: m.net, rateCents: rateAt(S.rates, m.to) };
 }
 

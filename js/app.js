@@ -1,6 +1,7 @@
 import { seedIfEmpty, S } from './store.js';
 import { workedFromPunch } from './core/day.js';
 import { todayStr, nowMin } from './core/time.js';
+import { fmtMoney } from './core/money.js';
 import { applyBars, esc } from './ui.js';
 import * as painel from './views/painel.js';
 import * as ponto from './views/ponto.js';
@@ -85,7 +86,22 @@ function startTicker() {
     pill.classList.toggle('on', on);
     document.querySelectorAll('[data-timer]').forEach((el) => { el.hidden = !on; });
     if (!on) return;
-    const s = w.worked * 60 + new Date().getSeconds();
+    const sec = new Date().getSeconds();
+    const s = w.worked * 60 + sec;
+    document.querySelectorAll('[data-money]').forEach((el) => {
+      const rate = Number(el.dataset.rate), exp = Number(el.dataset.exp) * 60, k = (Number(el.dataset.pct) || 100) / 100;
+      el.textContent = fmtMoney(Math.round((Math.min(s, exp || s) * rate + Math.max(0, s - (exp || s)) * rate * k) / 3600));
+    });
+    document.querySelectorAll('[data-live-bar]').forEach((el) => {
+      const exp = Number(el.dataset.exp) * 60, p = exp ? Math.min(100, (s / exp) * 100) : 0;
+      el.style.width = `${p}%`;
+      const t = el.closest('.home-hero')?.querySelector('[data-pct-txt]'); if (t) t.textContent = `${Math.floor(p)}%`;
+    });
+    document.querySelectorAll('[data-exit]').forEach((el) => {
+      if (el.dataset.exit === '') return;
+      const rem = Number(el.dataset.exit) * 60 - (nowMin() * 60 + sec);
+      el.textContent = rem > 0 ? [Math.floor(rem / 3600), Math.floor(rem / 60) % 60, rem % 60].map((n) => String(n).padStart(2, '0')).join(':') : 'Jornada cumprida';
+    });
     const txt = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
     document.querySelectorAll('[data-live]').forEach((el) => { el.textContent = txt; });
   };

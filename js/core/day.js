@@ -99,3 +99,22 @@ export function calcDay({ date, punch, schedule, rateCents, overtimePct = 100, n
     produced, rateCents: rateCents || 0, open: w.open, complete: w.complete, error: w.error,
   };
 }
+
+/**
+ * Horário previsto de saída (minutos desde 00:00) a partir do que já foi batido hoje.
+ * Usa a jornada prevista e o intervalo de almoço da escala; null se não há entrada ou jornada prevista.
+ * Se a saída já foi registrada, devolve a saída real.
+ */
+export function predictedExit(punch, schedule, date) {
+  const expected = expectedMinutes(schedule, date);
+  const inn = punch?.in ? toMin(punch.in) : null;
+  if (!expected || inn == null) return null;
+  if (punch.out) return toMin(punch.out);
+  const lo = punch.lunchOut ? toMin(punch.lunchOut) : null;
+  const li = punch.lunchIn ? toMin(punch.lunchIn) : null;
+  const gap = Math.max(0, (toMin(schedule.lunchIn) ?? 0) - (toMin(schedule.lunchOut) ?? 0));
+  if (lo == null) return inn + expected + gap;
+  const before = lo - inn;
+  if (li == null) return lo + gap + (expected - before);
+  return li + (expected - before);
+}

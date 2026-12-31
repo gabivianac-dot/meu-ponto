@@ -2,7 +2,7 @@ import { S, ctx, save, remove, setSetting, closePeriod, closingDiff } from '../s
 import { uid } from '../db.js';
 import { esc, money, signedMoney, cls, toast, on, formData, subTabs, barHtml, download, fold } from '../ui.js';
 import { todayStr, addDays, addMonths, weekStart, monthOf, fmtBR, fmtBRshort, fmtMonthBR, fmtDur, WEEKDAYS, WEEKDAYS_SHORT, weekday, isValidDate } from '../core/time.js';
-import { weekReport, monthReport, pctChange } from '../core/period.js';
+import { weekReport, monthReport, pctChange, parseBankInput } from '../core/period.js';
 import { parseMoney } from '../core/money.js';
 import { buildXlsx } from '../core/xlsx.js';
 import { dayResult } from './ponto.js';
@@ -62,8 +62,8 @@ function mes(box, { q, rerender }) {
   const today = todayStr();
   const ym = /^\d{4}-\d{2}$/.test(q.m || '') ? q.m : monthOf(today);
   const c = ctx();
-  const m = monthReport(ym, c, S.adjustments, S.payments);
-  const six = [0, 1, 2, 3, 4, 5].map((i) => monthReport(addMonths(ym, -i), c, S.adjustments, S.payments)).reverse();
+  const m = monthReport(ym, c, S.adjustments, S.payments, S.settings.monthTotals);
+  const six = [0, 1, 2, 3, 4, 5].map((i) => monthReport(addMonths(ym, -i), c, S.adjustments, S.payments, S.settings.monthTotals)).reverse();
   const maxP = Math.max(...six.map((x) => x.gross), 1);
   const divNote = (S.settings.divNotes || {})[ym] || '';
   const label = cap(fmtMonthBR(ym));
@@ -91,6 +91,10 @@ function mes(box, { q, rerender }) {
       ${S.adjustments.filter((a) => a.month === ym || a.month === '*').map((a) => `<div class="log"><span class="pill ${a.kind === 'add' ? 'ok' : 'warn'}">${a.kind === 'add' ? 'adicional' : 'desconto'}</span> ${esc(a.label)} · ${a.mode === 'percent' ? `${a.value}%` : money(a.value)} · ${a.month === '*' ? 'todos os meses' : 'este mês'} <button class="link" data-deladj="${esc(a.id)}">excluir</button></div>`).join('')}`;
   const div = m.hasPayment ? `<p>Estimado ${money(m.expectedPay)} · recebido ${money(m.received)} · <b class="${cls(m.divergence)}">${signedMoney(m.divergence)}</b></p>
       <form data-form="div"><label>Explicação / anotação da divergência</label><input name="note" maxlength="300" value="${esc(divNote)}" placeholder="ex.: empresa não pagou 2 dias; conferir holerite"><button class="primary" type="submit" style="margin-top:8px">Salvar anotação</button></form>` : '';
+  const manual = (S.settings.monthTotals || {})[ym];
+  const tot = `<p class="small muted">Para um mês antigo em que você só sabe o total de horas (ex.: 117:10). O app multiplica pelo valor da hora vigente no fim do mês. Só vale se o mês não tiver ponto registrado no app.</p>
+    <form data-form="tot"><div class="form"><div class="full"><label for="mt-v">Horas trabalhadas no mês (horas:minutos)</label><input id="mt-v" name="val" inputmode="text" placeholder="117:10" value="${manual ? esc(fmtDur(manual).replace('h', ':')) : ''}"></div>
+    <div class="full row"><button class="primary" type="submit">Salvar total</button>${manual ? '<button type="button" class="danger" data-act="totclear">Remover</button>' : ''}</div></div></form>`;
   const days = `<table>${m.days.filter((d) => d.hasPunch).map((d) => `<tr class="click" data-day="${d.date}"><td>${WEEKDAYS_SHORT[weekday(d.date)]} ${fmtBRshort(d.date)}</td><td class="r">${fmtDur(d.worked)}</td><td class="r">${money(d.produced)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nenhum dia registrado neste mês.</td></tr>'}
       <tr class="total"><td>Total</td><td class="r">${fmtDur(m.worked)}</td><td class="r">${money(m.produced)}</td></tr></table>`;
 
@@ -105,6 +109,7 @@ function mes(box, { q, rerender }) {
     ${fold('Ver cálculo (adicionais, descontos, líquido)', calc)}
     ${fold('Adicionais e descontos', adj, m.additions.length + m.discounts.length ? `${m.additions.length + m.discounts.length}` : '')}
     ${m.hasPayment ? fold('Divergência entre previsão e pagamento', div) : ''}
+    ${fold('Total do mês sem ponto dia a dia', tot, m.manualTotal ? 'informado' : '')}
     ${fold('Dias do mês', days)}
     ${fold('Comparar meses (bruto estimado)', six.map((x) => `<div class="cmp"><span>${esc(x.ym.slice(5))}/${x.ym.slice(2, 4)}</span>${barHtml(x.gross, maxP)}<span class="r">${money(x.gross)}</span></div>`).join(''))}
     <div class="row noprint" style="margin-top:12px"><button data-act="close">Fechar este mês</button><button data-act="xlsx">Excel</button><button data-act="pdf">PDF</button></div>`;
@@ -131,6 +136,13 @@ function mes(box, { q, rerender }) {
     await save('adjustments', { id: uid(), month: f.scope, kind: f.kind, label: f.label.trim(), mode: f.mode, value: v });
     toast('Adicionado'); rerender();
   });
+  on(box, 'submit', 'form[data-form=tot]', async (el, ev) => {
+    ev.preventDefault();
+    const mins = parseBankInput(formData(el).val);
+    if (!(mins > 0)) return toast('Use o formato horas:minutos, por exemplo 117:10.', true);
+    await setSetting('monthTotals', { ...(S.settings.monthTotals || {}), [ym]: mins }); toast('Total salvo'); rerender();
+  });
+  on(box, 'click', '[data-act=totclear]', async () => { const t = { ...(S.settings.monthTotals || {}) }; delete t[ym]; await setSetting('monthTotals', t); toast('Total removido'); rerender(); });
   on(box, 'submit', 'form[data-form=div]', async (el, ev) => {
     ev.preventDefault();
     await setSetting('divNotes', { ...(S.settings.divNotes || {}), [ym]: formData(el).note.trim() });
@@ -143,11 +155,11 @@ function historico(box, { rerender }) {
   const today = todayStr();
   const c = ctx();
   const closings = [...S.closings].sort((a, b) => (b.from || '').localeCompare(a.from || ''));
-  const months = [...new Set([...S.punches.keys()].map(monthOf).concat(S.payments.map((p) => p.month)))].sort().reverse();
+  const months = [...new Set([...S.punches.keys()].map(monthOf).concat(S.payments.map((p) => p.month), Object.keys(S.settings.monthTotals || {})))].sort().reverse();
   const rates = [...S.rates].sort((a, b) => b.from.localeCompare(a.from));
   box.innerHTML = `
     <div class="card"><h2>Meses</h2>${months.length ? `<div class="scroll"><table><tr><th>Mês</th><th class="r">Horas</th><th class="r">Produzido</th><th class="r">Estimado</th><th class="r">Recebido</th><th class="r">Diferença</th></tr>
-      ${months.map((ym) => { const m = monthReport(ym, c, S.adjustments, S.payments); return `<tr class="click" data-m="${ym}"><td>${esc(ym)}</td><td class="r">${fmtDur(m.worked)}</td><td class="r">${money(m.produced)}</td><td class="r">${money(m.expectedPay)}</td><td class="r">${m.hasPayment ? money(m.received) : '—'}</td><td class="r ${cls(m.divergence ?? 0)}">${m.divergence == null ? '—' : signedMoney(m.divergence)}</td></tr>`; }).join('')}</table></div>` : '<p class="empty">Nenhum mês com registros.</p>'}
+      ${months.map((ym) => { const m = monthReport(ym, c, S.adjustments, S.payments, S.settings.monthTotals); return `<tr class="click" data-m="${ym}"><td>${esc(ym)}</td><td class="r">${fmtDur(m.worked)}</td><td class="r">${money(m.produced)}</td><td class="r">${money(m.expectedPay)}</td><td class="r">${m.hasPayment ? money(m.received) : '—'}</td><td class="r ${cls(m.divergence ?? 0)}">${m.divergence == null ? '—' : signedMoney(m.divergence)}</td></tr>`; }).join('')}</table></div>` : '<p class="empty">Nenhum mês com registros.</p>'}
       <div class="row noprint" style="margin-top:10px"><button data-act="xlsx">Exportar tudo (Excel)</button><button data-act="pdf">PDF (imprimir)</button></div></div>
     <details class="fold"><summary><span>Fechamentos guardados</span></summary><div class="body">
       <div class="row noprint"><button data-close="W">Fechar semana atual</button><button data-close="M">Fechar mês atual</button></div>
@@ -186,7 +198,7 @@ function exportXlsx() {
   const semanas = [[B('Início'), B('Fim'), B('Dias trabalhados'), B('Horas'), B('Previstas'), B('Extras'), B('Valor produzido')]];
   for (const w of [...new Set(dates.map(weekStart))]) { const x = weekReport(w, c); semanas.push([fmtBR(x.from), fmtBR(x.to), x.daysWorked, fmtDur(x.worked), fmtDur(x.expectedTotal), fmtDur(x.extra), R(x.produced)]); }
   const meses = [[B('Mês'), B('Dias'), B('Horas'), B('Previstas'), B('Extras'), B('Produzido'), B('Adicionais'), B('Bruto estimado'), B('Descontos estimados'), B('Líquido estimado'), B('Recebido'), B('Divergência')]];
-  for (const ym of [...new Set(dates.map(monthOf).concat(S.payments.map((p) => p.month)))].sort()) { const m = monthReport(ym, c, S.adjustments, S.payments); meses.push([ym, m.daysWorked, fmtDur(m.worked), fmtDur(m.expectedTotal), fmtDur(m.extra), R(m.produced), R(m.additionsTotal), R(m.gross), R(m.discountsTotal), m.net == null ? 'n/d' : R(m.net), m.hasPayment ? R(m.received) : 'sem pagamento', m.divergence == null ? '' : R(m.divergence)]); }
+  for (const ym of [...new Set(dates.map(monthOf).concat(S.payments.map((p) => p.month), Object.keys(S.settings.monthTotals || {})))].sort()) { const m = monthReport(ym, c, S.adjustments, S.payments, S.settings.monthTotals); meses.push([ym, m.daysWorked, fmtDur(m.worked), fmtDur(m.expectedTotal), fmtDur(m.extra), R(m.produced), R(m.additionsTotal), R(m.gross), R(m.discountsTotal), m.net == null ? 'n/d' : R(m.net), m.hasPayment ? R(m.received) : 'sem pagamento', m.divergence == null ? '' : R(m.divergence)]); }
   const pags = [[B('Mês de referência'), B('Data'), B('Valor'), B('Observação')], ...S.payments.sort((a, b) => a.month.localeCompare(b.month)).map((p) => [p.month, p.date ? fmtBR(p.date) : '', R(p.cents), p.note || ''])];
   const rates = [[B('Vigência'), B('R$/hora'), B('Observação')], ...[...S.rates].sort((a, b) => a.from.localeCompare(b.from)).map((r) => [fmtBR(r.from), R(r.cents), r.note || ''])];
   const bytes = buildXlsx([{ name: 'Dias', rows: dias }, { name: 'Semanas', rows: semanas }, { name: 'Meses', rows: meses }, { name: 'Pagamentos', rows: pags }, { name: 'Valor da hora', rows: rates }]);

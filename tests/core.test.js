@@ -281,3 +281,32 @@ test('banco de horas: lê saldo e soma só dias com ponto após a data', () => {
   assert.equal(b.delta, 20); assert.equal(b.total, 7050); assert.equal(b.daysCounted, 2);
   assert.equal(bankBalance(null, days), null);
 });
+
+test('mês com total informado: 117:10 a R$ 11,92/h = R$ 1.396,63; com ponto registrado o total é ignorado', () => {
+  const m = monthReport('2027-01', ctxWith({}), [], [], { '2027-01': 7030 });
+  assert.equal(m.manualTotal, true);
+  assert.equal(m.worked, 7030);
+  assert.equal(m.produced, 139663);
+  const com = monthReport('2027-01', ctxWith({ '2027-01-05': full }), [], [], { '2027-01': 7030 });
+  assert.equal(com.manualTotal, false);
+  assert.equal(com.worked, 480);
+});
+
+test('horário previsto de saída: só entrada, após almoço e saída real', async () => {
+  const { predictedExit } = await import('../js/core/day.js');
+  const sch = { in: '07:00', lunchOut: '12:00', lunchIn: '13:00', out: '16:00', days: [1, 2, 3, 4, 5], confirmed: true, effectiveFrom: '2000-01-01' };
+  const seg = '2027-01-05'; // terça
+  assert.equal(predictedExit({ in: '07:10' }, sch, seg), toMin('16:10'));
+  assert.equal(predictedExit({ in: '07:10', lunchOut: '12:03' }, sch, seg), toMin('16:10'));
+  assert.equal(predictedExit({ in: '07:10', lunchOut: '12:03', lunchIn: '13:03' }, sch, seg), toMin('16:10'));
+  assert.equal(predictedExit({ in: '07:10', out: '15:50' }, sch, seg), toMin('15:50'));
+  assert.equal(predictedExit({}, sch, seg), null);
+  assert.equal(predictedExit({ in: '07:00' }, sch, '2027-01-09'), null); // sábado: sem jornada prevista
+});
+
+test('projeção do mês: produzido + restante da jornada prevista', async () => {
+  const { projectMonth } = await import('../js/core/period.js');
+  const m = { produced: 100000, expectedTotal: 10080, expectedToDate: 4800 };
+  const d = { expected: 480, worked: 240 };
+  assert.equal(projectMonth(m, d, 1192), 100000 + centsForMinutes(5280 + 240, 1192));
+});

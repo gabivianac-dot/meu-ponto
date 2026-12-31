@@ -1,10 +1,11 @@
 import { S, ctx, savePunch, closingCountdown } from '../store.js';
 import { esc, money, toast, on, cls, barHtml } from '../ui.js';
 import { icon } from '../icons.js';
-import { todayStr, nowHHMM, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
-import { weekReport, monthReport, buildDays, bankBalance } from '../core/period.js';
+import { todayStr, nowHHMM, minToHHMM, MONTHS, fmtBR, fmtBRshort, fmtDur, monthOf, WEEKDAYS, WEEKDAYS_SHORT, daysBetween, fmtMonthBR } from '../core/time.js';
+import { weekReport, monthReport, buildDays, bankBalance, projectMonth } from '../core/period.js';
 import { allEvents, alertsFor, nextOfKind } from '../core/academic.js';
-import { scheduleFor, isWorkday } from '../core/day.js';
+import { scheduleFor, isWorkday, predictedExit } from '../core/day.js';
+import { celebrate } from '../fx.js';
 import { dayResult, nextField } from './ponto.js';
 import { nextClasses, alertHtml } from './faculdade.js';
 import { transitionAlert, availabilitySummary } from './integracao.js';
@@ -17,10 +18,17 @@ export async function render(page, { rerender }) {
   const c = ctx();
   const day = dayResult(today);
   const week = weekReport(today, c);
-  const month = monthReport(monthOf(today), c, S.adjustments, S.payments);
+  const month = monthReport(monthOf(today), c, S.adjustments, S.payments, S.settings.monthTotals);
   const punch = S.punches.get(today);
   const blocked = !punch && !isWorkday(scheduleFor(S.schedules, today), today); // fim de semana/folga: só como hora extra
   const nxt = blocked ? null : nextField(punch);
+  const now = new Date(), hr = now.getHours();
+  const greet = hr < 5 ? 'Boa madrugada' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
+  const sch = scheduleFor(S.schedules, today);
+  const exitMin = predictedExit(punch, sch, today);
+  const pct = day.expected ? Math.min(100, Math.round((day.worked / day.expected) * 100)) : 0;
+  const proj = sch && day.expected ? projectMonth(month, day, day.rateCents) : null;
+  const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
   const bank = S.settings.bank ? bankBalance(S.settings.bank, buildDays(S.settings.bank.asOf, today, c)) : null;
   const evs = allEvents(S.calendars);
   const alerts = alertsFor(evs, today, 120);
@@ -34,19 +42,25 @@ export async function render(page, { rerender }) {
   const when = (e) => (e ? `${fmtBR(e.start)}${e.end !== e.start ? ` a ${fmtBR(e.end)}` : ''}${e.start > today ? ` (em ${daysBetween(today, e.start)} dias)` : ' (em andamento)'}` : 'não cadastrado');
 
   page.innerHTML = `
-    <h1>${WEEKDAYS[new Date().getDay()]}, ${fmtBR(today).slice(0, 5)}</h1>
-    <section class="hero" aria-label="Meu dinheiro">
-      <div class="k">${icon('trend', 16)} Produzi hoje</div>
-      <div class="v">${money(day.produced)}</div>
+    <header class="home-head"><div class="hi">${greet}</div><div class="dt">${WEEKDAYS[now.getDay()]}, ${now.getDate()} de ${MONTHS[now.getMonth()]}</div></header>
+    <section class="home-hero" aria-label="Meu dinheiro hoje">
+      <div class="top"><span class="k">${icon('trend', 16)} Ganho hoje</span><span class="chip ${day.open ? 'on' : ''}">${day.open ? '<i class="dot"></i>Trabalhando' : day.complete ? 'Dia encerrado' : punch ? 'Em pausa' : 'Aguardando entrada'}</span></div>
+      <div class="money" data-money data-rate="${day.rateCents}" data-exp="${day.expected}" data-pct="${S.settings.overtimePct || 100}">${money(day.produced)}</div>
       <div class="sub">valor das horas registradas · não é pagamento confirmado</div>
-      <div class="row3">
-        <div><span>Semana</span><b>${money(week.produced)}</b></div>
-        <div><span>${esc(cap(fmtMonthBR(monthOf(today)).split(' de ')[0]))}</span><b>${money(month.produced)}</b></div>
+      <div class="jbar" role="progressbar" aria-label="Progresso da jornada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i data-w="${pct}" data-live-bar data-exp="${day.expected}"></i></div>
+      <div class="jrow"><span><span data-live>${hms(day.worked * 60)}</span> de ${fmtDur(day.expected)}</span><b data-pct-txt>${pct}%</b></div>
+      <div class="grid3">
+        <div><span>Saída prevista</span><b>${exitMin == null ? '—' : minToHHMM(exitMin)}</b></div>
+        <div><span>Faltam</span><b data-exit="${exitMin ?? ''}">${exitMin == null ? '—' : day.complete ? 'Concluída' : day.open ? '…' : 'a partir da entrada'}</b></div>
         <div><span>Horas hoje</span><b>${fmtDur(day.worked)}</b></div>
       </div>
     </section>
+    <div class="home-tiles">
+      <div><span>Semana</span><b>${money(week.produced)}</b></div>
+      <div><span>${esc(cap(MONTHS[now.getMonth()]))}</span><b>${money(month.produced)}</b></div>
+      <div><span>Previsão do mês</span><b>${proj == null ? '—' : money(proj)}</b><small>se seguir a jornada prevista</small></div>
+    </div>
     ${S.punches.size === 0 ? '<div class="note"><b>Primeira vez aqui?</b> <a href="#/tutorial">Veja o tutorial rápido</a>.</div>' : ''}
-    <section class="card hl timer" data-timer hidden><div class="k small">Trabalhando agora · tempo de hoje</div><div class="t" data-live>00:00:00</div></section>
     ${tr ? `<div class="alert soon"><b>${esc(tr.text)}</b> <a href="#/integracao">Abrir</a></div>` : ''}
     ${nxt ? `<button class="primary big" data-act="quick">${icon('clock', 24)} Bater ponto · ${esc(nxt[1])} (${nowHHMM()})</button>` : blocked ? `<button class="primary big" data-act="quickot">${icon('clock', 24)} Bater ponto · hora extra (${nowHHMM()})</button><div class="note"><b>Hoje (${esc(WEEKDAYS[new Date().getDay()].toLowerCase())}) não é dia de trabalho.</b> Bater o ponto agora registra a entrada como <b>hora extra</b>.</div>` : '<div class="note">Os 4 registros de hoje estão feitos e fixados.</div>'}
 
@@ -88,8 +102,10 @@ export async function render(page, { rerender }) {
   on(page, 'click', '[data-act=quick]', async () => {
     const n = nextField(S.punches.get(today));
     if (!n) return;
-    await savePunch(today, { ...(S.punches.get(today) || {}), [n[0]]: nowHHMM() }, { source: 'botão' });
-    toast(`${n[1]} registrada às ${nowHHMM()}`);
+    const hhmm = nowHHMM();
+    await savePunch(today, { ...(S.punches.get(today) || {}), [n[0]]: hhmm }, { source: 'botão' });
+    const r = dayResult(today);
     rerender();
+    celebrate(n[0], { time: hhmm, complete: n[0] === 'out' && r.expected > 0 && r.worked >= r.expected });
   });
 }
