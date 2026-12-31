@@ -176,6 +176,18 @@ try {
   await go('#/painel');
   check('Painel tem o quadro Total de horas (hoje, semana, mês, desde o início)', await ev("(()=>{const t=document.querySelector('.home-hours')?.innerText||'';return /Total de horas/.test(t)&&/Hoje/.test(t)&&/Semana/.test(t)&&/Desde o início/.test(t)})()"));
 
+  // Avisos de jornada: texto com horas que faltam e saída prevista; tela de Ajustes
+  const msg = await ev(`Promise.all([import(new URL('js/store.js', location.href.split('#')[0]).href), import(new URL('js/notify.js', location.href.split('#')[0]).href)]).then(async ([st, nt]) => {
+    await st.saveMarks('2027-01-19', [{ t: '07:00', k: 'in' }, { t: '10:00', k: 'pause' }]);
+    const a = nt.punchMessage('pause', '10:00', '2027-01-19'), b = nt.punchMessage('out', '16:00', '2027-01-05');
+    return JSON.stringify([a, b]);
+  })`);
+  check('Aviso da pausa: faltam 5h00 e saída prevista 16:00', /Pausa às 10:00/.test(msg) && /Faltam 5h00/.test(msg) && /16:00/.test(msg), msg);
+  check('Aviso da saída: jornada encerrada com 8h00', /Jornada encerrada/.test(msg) && /8h00/.test(msg), msg);
+  await ev("(async()=>{const d=await import(new URL('js/db.js', location.href.split('#')[0]).href);await d.del('punches','2027-01-19');const st=await import(new URL('js/store.js', location.href.split('#')[0]).href);await st.load();})()");
+  await go('#/ajustes');
+  check('Ajustes tem Avisos de jornada com alavanca', /Avisos de jornada/.test(await text()) && await ev("!!document.querySelector('[data-notify]') || /não permite avisos/.test(document.body.innerText)"));
+
   // Fim de semana: ponto fechado; só abre como hora extra
   await go('#/ponto?d=2027-01-09');
   check('Sábado: ponto fechado (sem formulário) e oferece hora extra', await ev("!document.querySelector('form[data-form=addmark]')") && /Bater ponto · hora extra|Digitar horário de hora extra/.test(await text()));

@@ -3,6 +3,7 @@ import * as db from '../db.js';
 import { esc, toast, on, formData, download } from '../ui.js';
 import { todayStr, fmtBR, fmtDur } from '../core/time.js';
 import { parseBankInput } from '../core/period.js';
+import { notifySupported, notifyOn, enableNotify, disableNotify, testNotify } from '../notify.js';
 
 export async function render(page, { rerender }) {
   const st = S.settings.student || {};
@@ -27,6 +28,9 @@ export async function render(page, { rerender }) {
       <p class="small">Seus dados ficam <b>somente neste aparelho</b> (armazenamento do navegador). Nada é enviado pela internet. Por isso, <b>faça backup</b>: se limpar os dados do Safari/Chrome ou trocar de celular, sem o arquivo de backup eles se perdem.</p>
       <p class="small muted">Armazenamento persistente: ${persisted == null ? 'não informado pelo navegador' : persisted ? 'ativo' : 'não garantido (instale o app na tela de início)'} · ${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
       <div class="row"><button class="primary" data-act="backup">Baixar backup (JSON)</button><label class="btn" style="margin:0">Restaurar backup<input type="file" accept=".json,application/json" data-restore hidden></label></div></div>
+    <div class="card" style="margin-top:12px"><h2>Avisos de jornada</h2>
+      <p class="small muted">Ao bater o ponto, o iPhone mostra um aviso com <b>quantas horas faltam</b> e a <b>saída prevista</b>. Funciona no app instalado na tela de início (iOS 16.4 ou mais novo). <b>O aviso aparece na hora em que você bate o ponto</b>; o iPhone não deixa o app avisar depois, com ele fechado.</p>
+      ${notifySupported() ? `<button type="button" class="switch${notifyOn() ? ' on' : ''}" role="switch" aria-checked="${notifyOn() ? 'true' : 'false'}" data-notify><span class="knob"></span><span class="lbl">${notifyOn() ? 'LIGADO' : 'DESLIGADO'}</span></button>${notifyOn() ? ' <button type="button" data-act="notifytest">Testar aviso</button>' : ''}` : '<p class="small neg">Este navegador não permite avisos. Abra o app instalado na tela de início.</p>'}</div>
     <div class="card" style="margin-top:12px"><h2>Modo teste</h2><p class="small muted">Enquanto você só está testando o app: libera o botão <b>“Excluir registro deste dia”</b> na tela do Ponto. Desligue quando for usar de verdade, para os registros ficarem fixos.</p>
       <button type="button" class="switch${S.settings.testMode ? ' on' : ''}" role="switch" aria-checked="${S.settings.testMode ? 'true' : 'false'}" data-testmode><span class="knob"></span><span class="lbl">${S.settings.testMode ? 'LIGADO' : 'DESLIGADO'}</span></button>
       <p class="small ${S.settings.testMode ? 'neg' : 'muted'}" style="margin:8px 0 0">${S.settings.testMode ? '<b>Atenção:</b> o modo teste está ligado. Dá para excluir o registro de um dia inteiro.' : 'Desligado: os registros do dia não podem ser excluídos por inteiro.'}</p></div>
@@ -47,6 +51,12 @@ export async function render(page, { rerender }) {
     if (!(v >= 100 && v <= 300)) return toast('Informe um percentual entre 100 e 300.', true);
     await setSetting('overtimePct', v); toast('Salvo');
   });
+  on(page, 'click', '[data-notify]', async () => {
+    if (notifyOn()) { await disableNotify(); toast('Avisos desligados'); return rerender(); }
+    const err = await enableNotify();
+    toast(err || 'Avisos ligados', !!err); rerender();
+  });
+  on(page, 'click', '[data-act=notifytest]', async () => { try { await testNotify(); } catch (e) { toast('Não foi possível mostrar o aviso.', true); } });
   on(page, 'click', '[data-testmode]', async () => { const on = !S.settings.testMode; await setSetting('testMode', on); toast(on ? 'Modo teste LIGADO: dá para excluir o dia inteiro' : 'Modo teste DESLIGADO: registros protegidos'); rerender(); });
   on(page, 'click', '[data-act=backup]', async () => { download(`meu-ponto-backup-${todayStr()}.json`, JSON.stringify(await db.exportAll(), null, 2), 'application/json'); toast('Backup baixado'); });
   on(page, 'change', '[data-restore]', async (el) => {

@@ -5,6 +5,7 @@ import { todayStr, nowHHMM, addDays, fmtBR, WEEKDAYS, weekday, fmtDur, isValidDa
 import { calcDay, scheduleFor, isWorkday, marksOf, nextKinds, MARK_LABEL } from '../core/day.js';
 import { rateAt } from '../core/money.js';
 import { celebrate } from '../fx.js';
+import { notifyPunch } from '../notify.js';
 
 
 /** Resultado do dia, usando "agora" apenas se a data for hoje. */
@@ -36,6 +37,7 @@ export function bindPunchButtons(page, rerender) {
     let r;
     try { r = await punchNow(kind, { overtime: isOt || undefined }); } catch (e) { return toast(e.message, true); }
     const d = dayResult(r.date);
+    notifyPunch(kind, r.time, r.date);
     rerender();
     celebrate(FX[kind], { time: r.time, complete: kind === 'out' && d.expected > 0 && d.worked >= d.expected });
   });
